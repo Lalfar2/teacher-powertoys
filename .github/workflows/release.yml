@@ -33,7 +33,7 @@ jobs:
       - name: Test installation and upgrade
         shell: powershell
         run: |
-          $dir = Join-Path $env:RUNNER_TEMP 'installed-TeacherPowerToys'
+          $dir = Join-Path $env:RUNNER_TEMP 'installed-teacher-powertoys'
           $data = Join-Path $env:LOCALAPPDATA 'TeacherPowerToys/Data'
           if (Test-Path $data) { throw 'Expected a clean profile' }
           function Install-App {

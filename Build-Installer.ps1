@@ -21,7 +21,7 @@ if (-not $CompilerPath -or -not (Test-Path -LiteralPath $CompilerPath -PathType 
     throw 'Specify the path to Inno Setup ISCC.exe with -CompilerPath.'
 }
 $OutputDirectory = (New-Item -ItemType Directory -Path $OutputDirectory -Force).FullName
-$stage = Join-Path ([IO.Path]::GetTempPath()) ('TeacherPowerToys-' + [Guid]::NewGuid().ToString('N'))
+$stage = Join-Path ([IO.Path]::GetTempPath()) ('teacher-powertoys-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage | Out-Null
 try {
     $binary = Join-Path $stage 'TeacherPowerToys.exe'

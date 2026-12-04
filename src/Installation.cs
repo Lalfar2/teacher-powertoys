@@ -33,10 +33,13 @@ namespace TeacherPowerToys
                 {
                     Directory.CreateDirectory(staged);
                     foreach (var group in groups)
-                        File.Copy(group, Path.Combine(staged, Path.GetFileName(group)));
-                    string themeLibrary = Path.Combine(source, GroupThemeLibrary.FileName);
-                    if (File.Exists(themeLibrary))
-                        File.Copy(themeLibrary, Path.Combine(staged, GroupThemeLibrary.FileName));
+                    {
+                        var name = Path.GetFileName(group);
+                        File.Copy(group, Path.Combine(staged, name));
+                        CopyIfPresent(source, staged, name + ".bak");
+                    }
+                    CopyIfPresent(source, staged, GroupThemeLibrary.FileName);
+                    CopyIfPresent(source, staged, L.FileName);
 
                     string fonts = Path.Combine(source, "fonts");
                     if (Directory.Exists(fonts))
@@ -67,6 +70,13 @@ namespace TeacherPowerToys
                         Directory.Delete(staged, true);
                 }
             }
+        }
+
+        private static void CopyIfPresent(string source, string destination, string name)
+        {
+            string file = Path.Combine(source, name);
+            if (File.Exists(file))
+                File.Copy(file, Path.Combine(destination, name));
         }
     }
 }

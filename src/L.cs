@@ -7,7 +7,7 @@ namespace TeacherPowerToys
 {
     internal static class L
     {
-        private const string FileName = "interface-language.txt";
+        internal const string FileName = "interface-language.txt";
         private static readonly CultureInfo Russian = CultureInfo.GetCultureInfo("ru-RU");
         private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
 

@@ -244,7 +244,7 @@ namespace TeacherPowerToys
             Title = Ui.AppName + L.T(" · Панель преподавателя", " · Teacher dashboard");
             brandName.Text = Ui.AppName;
             groupName.Text = store.Group.DisplayName;
-            backdrop.Visibility = Ui.StyleIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
+            backdrop.Visibility = store.Group.UsesOceanBackdrop ? Visibility.Visible : Visibility.Collapsed;
             hero.Content = Ui.Hero(Ui.TopicTitle, store.Group.DisplayName + " · " + store.Group.ScheduleLabel, 184, 31);
         }
 
@@ -254,7 +254,7 @@ namespace TeacherPowerToys
             {
                 var controls = new StackPanel();
                 controls.Children.Add(Ui.Wrap(L.T("Стиль и расписание", "Style and schedule"), 25, Ui.WorkspaceText, true));
-                var details = Ui.Wrap(GroupProfile.Topics[store.Group.Topic] + " · " + GroupProfile.Styles[store.Group.StyleIndex]
+                var details = Ui.Wrap(store.Group.TopicName + " · " + store.Group.StyleName
                     + "\n" + store.Group.ScheduleLabel + " · " + store.Group.Start.ToString("dd.MM.yyyy")
                     + " – " + store.Group.End.ToString("dd.MM.yyyy"), 15, Ui.WorkspaceMuted);
                 details.Margin = new Thickness(0, 9, 0, 12);

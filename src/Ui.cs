@@ -17,10 +17,10 @@ namespace TeacherPowerToys
     {
         public static GroupProfile Profile { get; private set; }
         public static int StyleIndex { get { return Profile == null ? 0 : Profile.StyleIndex; } }
-        public static string AppName { get { return Profile == null || string.IsNullOrEmpty(Profile.Brand) ? "Teacher PowerToys" : Profile.Brand; } }
+        public static string AppName { get { return Profile == null ? "Teacher PowerToys" : TopicTitleFor(Profile); } }
         public static string RatingTitle { get { return Profile == null || string.IsNullOrEmpty(Profile.RatingTitle) ? L.T("Баллы учеников", "Student points") : Profile.RatingTitle; } }
         public static string TasksTitle { get { return Profile == null || string.IsNullOrEmpty(Profile.TasksTitle) ? L.T("Задания", "Tasks") : Profile.TasksTitle; } }
-        public static string TopicTitle { get { return Profile == null || string.IsNullOrEmpty(Profile.Banner) ? (Profile == null || Profile.Topic == 0 ? L.T("Подводная робототехника", "Underwater robotics") : GroupProfile.Topics[Profile.Topic]) : Profile.Banner; } }
+        public static string TopicTitle { get { return TopicTitleFor(Profile); } }
         public static SolidColorBrush Background = (SolidColorBrush)Color("#071522");
         public static SolidColorBrush Sidebar = (SolidColorBrush)Color("#091A2A");
         public static SolidColorBrush Panel = (SolidColorBrush)Color("#102538");
@@ -63,11 +63,28 @@ namespace TeacherPowerToys
 
         internal static Color ParseColor(string hex) { return (Color)ColorConverter.ConvertFromString(hex); }
 
+        internal static string TopicTitleFor(GroupProfile profile)
+        {
+            if (profile != null && !string.IsNullOrEmpty(profile.Banner))
+                return profile.Banner;
+            if (profile != null && (profile.CustomTopic != null || profile.Topic != 0))
+                return profile.TopicName;
+            return L.T("Подводная робототехника", "Underwater robotics");
+        }
+
+        internal static SolidColorBrush GroupBackground(GroupProfile profile)
+        {
+            return (SolidColorBrush)Color(profile == null || string.IsNullOrEmpty(profile.Background)
+                ? palette[profile == null ? 0 : profile.StyleIndex, 0] : profile.Background);
+        }
+
+        internal static Brush GroupPalette(GroupProfile profile, int index) { return Color(palette[profile.StyleIndex, index]); }
+
         public static void ApplyProfile(ClassroomStore store)
         {
             Profile = store == null ? null : store.Group;
             int index = StyleIndex;
-            Background = (SolidColorBrush)Color(Profile == null || string.IsNullOrEmpty(Profile.Background) ? palette[index, 0] : Profile.Background);
+            Background = GroupBackground(Profile);
             Sidebar = (SolidColorBrush)Color(palette[index, 1]);
             Panel = (SolidColorBrush)Color(palette[index, 2]);
             Line = (SolidColorBrush)Color(palette[index, 3]);
@@ -173,7 +190,7 @@ namespace TeacherPowerToys
             return new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         }
 
-        public static Button Button(string caption, string icon, Action action, bool primary = false, bool iconOnly = false)
+        public static Button Button(string caption, string icon, Action action, bool primary = false, bool iconOnly = false, Brush iconColor = null)
         {
             var button = new Button { HorizontalContentAlignment = HorizontalAlignment.Center };
             AutomationProperties.SetName(button, caption);
@@ -181,7 +198,7 @@ namespace TeacherPowerToys
                 button.Style = (Style)Application.Current.FindResource("AccentButton");
             var row = Row();
             if (icon != null)
-                row.Children.Add(Icon(icon, primary ? Color("#052329") : Accent, 16));
+                row.Children.Add(Icon(icon, iconColor ?? (primary ? Color("#052329") : Accent), 16));
             if (iconOnly)
             {
                 button.Padding = new Thickness(8, 0, 8, 0);
@@ -240,17 +257,22 @@ namespace TeacherPowerToys
             return box;
         }
 
-        public static Border Hero(string heading, string detail, double height, double headingSize)
+        public static Border Hero(string heading, string detail, double height, double headingSize, GroupProfile preview = null)
         {
             var grid = new Grid { ClipToBounds = true };
-            int style = StyleIndex;
-            bool ocean = style == 0;
-            var bannerImage = BannerImages[style] ?? (BannerImages[style] = LoadImage(BannerResources[style]));
+            var profile = preview ?? Profile;
+            int style = profile == null ? 0 : profile.StyleIndex;
+            bool customAppearance = profile != null && profile.HasCustomAppearance;
+            bool ocean = profile == null || profile.UsesOceanBackdrop;
+            var customBanner = profile == null ? null : ClassroomImages.Decode(profile.StyleBanner);
+            ImageSource bannerImage = customBanner;
+            if (bannerImage == null && !customAppearance)
+                bannerImage = BannerImages[style] ?? (BannerImages[style] = LoadImage(BannerResources[style]));
             if (ocean)
                 grid.Children.Add(new OceanBackdrop());
-            else if (bannerImage == null)
+            else if (bannerImage == null && !customAppearance)
             {
-                var motif = new Path { Data = Geometry.Parse(Motifs[StyleIndex]), Stroke = Accent, StrokeThickness = 2,
+                var motif = new Path { Data = Geometry.Parse(Motifs[style]), Stroke = Accent, StrokeThickness = 2,
                     Opacity = .55, Stretch = Stretch.Uniform, Width = height * 1.15, Height = height * .66,
                     HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, 24, 0) };
@@ -293,7 +315,8 @@ namespace TeacherPowerToys
             copy.Children.Add(subtitle);
             grid.Children.Add(copy);
 
-            var box = Box(Panel, Line, 13);
+            var box = Box(preview == null ? Panel : GroupPalette(preview, 2),
+                preview == null ? Line : GroupPalette(preview, 3), 13);
             box.MinHeight = height;
             box.ClipToBounds = true;
             grid.SizeChanged += delegate
@@ -301,7 +324,7 @@ namespace TeacherPowerToys
                 grid.Clip = new RectangleGeometry(new Rect(grid.RenderSize), 12, 12);
                 if (artwork != null)
                     artwork.Width = Math.Min(grid.ActualWidth, height * 3.85);
-                if (!ocean && artwork != null)
+                if ((!ocean || customBanner != null) && artwork != null)
                     copy.MaxWidth = Math.Max(0, grid.ActualWidth * .60 - copy.Margin.Left);
             };
             box.Child = grid;

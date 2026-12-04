@@ -117,7 +117,7 @@ namespace TeacherPowerToys
             page.Children.Clear();
             Title = Ui.AppName + L.T(" · Экран показа", " · Presentation");
             brandName.Text = Ui.AppName;
-            backdrop.Visibility = Ui.StyleIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
+            backdrop.Visibility = store.Group.UsesOceanBackdrop ? Visibility.Visible : Visibility.Collapsed;
             bool rating = active == ClassroomTab.Rating;
             var banner = Ui.Hero(rating ? Ui.RatingTitle : Ui.TasksTitle,
                 Ui.TopicTitle, rating ? 145 : 108, 36);

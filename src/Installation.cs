@@ -34,6 +34,9 @@ namespace TeacherPowerToys
                     Directory.CreateDirectory(staged);
                     foreach (var group in groups)
                         File.Copy(group, Path.Combine(staged, Path.GetFileName(group)));
+                    string themeLibrary = Path.Combine(source, GroupThemeLibrary.FileName);
+                    if (File.Exists(themeLibrary))
+                        File.Copy(themeLibrary, Path.Combine(staged, GroupThemeLibrary.FileName));
 
                     string fonts = Path.Combine(source, "fonts");
                     if (Directory.Exists(fonts))

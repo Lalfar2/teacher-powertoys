@@ -251,6 +251,27 @@ namespace TeacherPowerToys
             Update(ClassroomTab.Style, "Настройки группы · " + profile.Name, data => data.Group = profile);
         }
 
+        public void DeleteGroup()
+        {
+            string pending = path + "." + Guid.NewGuid().ToString("N") + ".deleted";
+            File.Move(path, pending);
+            try
+            {
+                File.Delete(path + ".bak");
+                File.Delete(pending);
+            }
+            catch (IOException)
+            {
+                File.Move(pending, path);
+                throw;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                File.Move(pending, path);
+                throw;
+            }
+        }
+
         public int TaskColumns(bool presentation)
         {
             int count = presentation ? Data.PresentationTaskColumns : Data.TeacherTaskColumns;

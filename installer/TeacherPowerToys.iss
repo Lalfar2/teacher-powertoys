@@ -1,6 +1,6 @@
 #define AppName "Teacher PowerToys"
 #define AppExe "Teacher PowerToys.exe"
-#define AppVersion "2.6.0"
+#define AppVersion "2.9.3"
 #ifndef InstallId
   #define InstallId "TeacherPowerToys.Classroom"
 #endif

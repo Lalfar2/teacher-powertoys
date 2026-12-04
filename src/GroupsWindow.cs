@@ -6,18 +6,25 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Automation;
 using System.Windows.Markup;
+using System.Windows.Media;
 
 namespace TeacherPowerToys
 {
     internal sealed class GroupsWindow : Window
     {
         private readonly string folder;
+        private static readonly Brush Denim = Ui.Color("#202936");
+        private static readonly Brush Card = Ui.Color("#303D4D");
+        private static readonly Brush Edge = Ui.Color("#49586A");
+        private static readonly Brush ButtonFill = Ui.Color("#425369");
+        private static readonly Brush Peach = Ui.Color("#DBAB93");
         public ClassroomStore Selected { get; private set; }
 
         public GroupsWindow(string folder)
         {
             this.folder = folder;
             Ui.SetupWindow(this);
+            Background = Denim;
             Width = 730;
             Height = 620;
             MinWidth = 480;
@@ -38,12 +45,18 @@ namespace TeacherPowerToys
                 if (Editor.Group(this, store, true))
                     Open(store);
             }, true);
+            create.Background = Peach;
+            create.BorderBrush = Peach;
             create.HorizontalAlignment = HorizontalAlignment.Right;
             create.Margin = new Thickness(0, 14, 0, 12);
             page.Children.Add(create);
             var legacy = Path.Combine(folder, "classroom.json");
-            var files = Directory.GetFiles(folder, "group-*.json").OrderBy(path => path);
-            foreach (var path in (File.Exists(legacy) ? new[] { legacy } : new string[0]).Concat(files))
+            var files = (File.Exists(legacy) ? new[] { legacy } : new string[0])
+                .Concat(Directory.GetFiles(folder, "group-*.json").OrderBy(path => path)).ToArray();
+            if (files.Length == 0)
+                page.Children.Add(Ui.Empty("people", L.T("Пока нет групп", "No groups yet"),
+                    L.T("Создайте группу, чтобы начать работу.", "Create a group to get started."), null));
+            foreach (var path in files)
             {
                 try { page.Children.Add(GroupTile(new ClassroomStore(path))); }
                 catch (Exception error)
@@ -53,54 +66,90 @@ namespace TeacherPowerToys
                 }
             }
             var layout = new DockPanel();
-            var footer = Ui.Row();
-            footer.HorizontalAlignment = HorizontalAlignment.Right;
-            footer.Margin = new Thickness(25, 0, 25, 18);
-            var label = Ui.Text(L.T("Язык", "Language"), 13, Ui.Muted, true);
-            label.Margin = new Thickness(0, 0, 8, 0);
-            footer.Children.Add(label);
-            var language = new ComboBox { Width = 124 };
-            language.Items.Add(new ComboBoxItem { Content = "Русский" });
-            language.Items.Add(new ComboBoxItem { Content = "English" });
-            language.SelectedIndex = L.IsEnglish ? 1 : 0;
-            AutomationProperties.SetName(language, label.Text);
-            language.SelectionChanged += delegate
+            var languages = Ui.Row();
+            languages.Children.Add(LanguageButton("RU", "Русский", false));
+            var separator = Ui.Text("|", 13, Ui.Muted);
+            separator.Margin = new Thickness(4, 0, 4, 0);
+            languages.Children.Add(separator);
+            languages.Children.Add(LanguageButton("EN", "English", true));
+            var toggle = Ui.Box(Card, Edge, 8);
+            toggle.HorizontalAlignment = HorizontalAlignment.Right;
+            toggle.Padding = new Thickness(3);
+            toggle.Child = languages;
+            var footer = new Border
             {
-                if (language.SelectedIndex < 0 || (language.SelectedIndex == 1) == L.IsEnglish)
-                    return;
-                try { L.Save(folder, language.SelectedIndex == 1); }
-                catch (Exception error)
-                {
-                    if (!(error is IOException || error is UnauthorizedAccessException)) throw;
-                    language.SelectedIndex = L.IsEnglish ? 1 : 0;
-                    MessageBox.Show(this, L.T("Не удалось сохранить язык интерфейса. ", "Could not save the interface language. ")
-                        + error.Message, Ui.AppName, MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-                Render();
+                Background = Denim, BorderBrush = Edge, BorderThickness = new Thickness(0, 1, 0, 0),
+                Padding = new Thickness(25, 11, 25, 16), Child = toggle
             };
-            footer.Children.Add(language);
             DockPanel.SetDock(footer, Dock.Bottom);
             layout.Children.Add(footer);
-            layout.Children.Add(Ui.Scroll(page));
+            var list = Ui.Scroll(page);
+            list.Margin = new Thickness(0, 0, 0, 10);
+            layout.Children.Add(list);
             Content = layout;
+        }
+
+        private Button LanguageButton(string caption, string name, bool english)
+        {
+            bool selected = english == L.IsEnglish;
+            var button = ClassroomViews.Tab(caption, null, () => SetLanguage(english), selected);
+            if (selected)
+            {
+                button.Background = ButtonFill;
+                button.BorderBrush = Edge;
+                button.Foreground = Ui.TextColor;
+            }
+            button.Height = 30;
+            button.Padding = new Thickness(10, 0, 10, 0);
+            button.ToolTip = name;
+            AutomationProperties.SetName(button, name);
+            AutomationProperties.SetItemStatus(button, selected ? L.T("Выбран", "Selected") : "");
+            return button;
+        }
+
+        private void SetLanguage(bool english)
+        {
+            if (english == L.IsEnglish)
+                return;
+            try { L.Save(folder, english); }
+            catch (Exception error)
+            {
+                if (!(error is IOException || error is UnauthorizedAccessException)) throw;
+                MessageBox.Show(this, L.T("Не удалось сохранить язык интерфейса. ", "Could not save the interface language. ")
+                    + error.Message, Ui.AppName, MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+            Render();
         }
 
         private FrameworkElement GroupTile(ClassroomStore store)
         {
             var group = store.Group;
-            var grid = ClassroomViews.Grid(0, -1);
-            var labels = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
+            var labels = new StackPanel();
             labels.Children.Add(Ui.Wrap(group.DisplayName, 20, Ui.TextColor, true));
-            var schedule = Ui.Wrap(GroupProfile.Topics[group.Topic] + " · " + group.ScheduleLabel, 14, Ui.Muted);
+            var schedule = Ui.Wrap(group.TopicName + " · " + group.ScheduleLabel, 14, Ui.Muted);
             schedule.Margin = new Thickness(0, 5, 0, 0);
             labels.Children.Add(schedule);
-            ClassroomViews.Put(grid, labels, 0);
-            ClassroomViews.Put(grid, Ui.Button(L.T("Открыть", "Open"), "right", () => Open(store)), 1);
-            var tile = Ui.Box(Ui.Panel, Ui.Line);
-            tile.Padding = new Thickness(15);
-            tile.Margin = new Thickness(0, 0, 0, 10);
-            tile.Child = grid;
+            var open = Ui.Button(L.T("Открыть группу — ", "Open group — ") + group.DisplayName, null, () => Open(store));
+            open.Content = labels;
+            open.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+            open.Height = double.NaN;
+            open.MinHeight = 75;
+            open.Padding = new Thickness(15, 13, 65, 13);
+            open.Background = Card;
+            open.BorderBrush = Edge;
+
+            var delete = Ui.Button(L.T("Удалить группу — ", "Delete group — ") + group.DisplayName,
+                "trash", () => ConfirmGroupDeletion(store), false, true, Ui.TextColor);
+            delete.Background = ButtonFill;
+            delete.BorderBrush = Edge;
+            delete.HorizontalAlignment = HorizontalAlignment.Right;
+            delete.VerticalAlignment = VerticalAlignment.Center;
+            delete.Margin = new Thickness(0, 0, 15, 0);
+
+            var tile = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+            tile.Children.Add(open);
+            tile.Children.Add(delete);
             return tile;
         }
 
@@ -108,6 +157,28 @@ namespace TeacherPowerToys
         {
             Selected = store;
             DialogResult = true;
+        }
+
+        private void ConfirmGroupDeletion(ClassroomStore store)
+        {
+            string title = L.T("Удаление группы", "Delete group");
+            string message = string.Format(L.Culture,
+                L.T("Удалить группу «{0}»? Вместе с ней будут удалены ученики, баллы, посещаемость и задания. Восстановить группу будет нельзя.",
+                    "Delete “{0}”? Its students, points, attendance and tasks will be permanently deleted."),
+                store.Group.DisplayName);
+            if (MessageBox.Show(this, message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
+                != MessageBoxResult.Yes)
+                return;
+            try { store.DeleteGroup(); }
+            catch (Exception error)
+            {
+                if (!(error is IOException || error is UnauthorizedAccessException))
+                    throw;
+                MessageBox.Show(this, L.T("Не удалось удалить группу. ", "Could not delete the group. ") + error.Message,
+                    title, MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+            Render();
         }
     }
 }

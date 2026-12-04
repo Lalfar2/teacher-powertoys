@@ -16,7 +16,7 @@ namespace TeacherPowerToys
     {
         private static readonly ConditionalWeakTable<string, BitmapSource> Decoded = new ConditionalWeakTable<string, BitmapSource>();
 
-        public static string Import(string path, bool avatar)
+        public static string Import(string path, bool avatar, int maxSide = 1080)
         {
             using (var source = File.OpenRead(path))
             {
@@ -32,7 +32,7 @@ namespace TeacherPowerToys
                     var area = avatar
                         ? new Rectangle((image.Width - side) / 2, (image.Height - side) / 2, side, side)
                         : new Rectangle(0, 0, image.Width, image.Height);
-                    double scale = Math.Min(1, (avatar ? 192.0 : 1080.0) / Math.Max(area.Width, area.Height));
+                    double scale = Math.Min(1, (avatar ? 192.0 : maxSide) / Math.Max(area.Width, area.Height));
                     int width = Math.Max(1, (int)Math.Round(area.Width * scale));
                     int height = Math.Max(1, (int)Math.Round(area.Height * scale));
 

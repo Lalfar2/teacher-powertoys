@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -15,6 +16,7 @@ namespace TeacherPowerToys
     internal sealed class Editor : Window
     {
         private readonly StackPanel fields = new StackPanel();
+        private readonly StackPanel actions = Ui.Row();
         private readonly TextBlock errorText = Ui.Wrap("", 13, Ui.Error);
         private Control firstField;
 
@@ -39,7 +41,6 @@ namespace TeacherPowerToys
             errorText.Margin = new Thickness(0, 12, 0, 0);
             surface.Children.Add(errorText);
 
-            var actions = Ui.Row();
             actions.HorizontalAlignment = HorizontalAlignment.Right;
             actions.Margin = new Thickness(0, 20, 0, 0);
             var cancel = Ui.Button(L.T("Отмена", "Cancel"), null, Close);
@@ -74,19 +75,54 @@ namespace TeacherPowerToys
 
         public static bool Group(Window owner, ClassroomStore store, bool creating)
         {
+            const int nameLimit = 25;
+            const int headingLimit = 20;
             var group = store.Group;
+            GroupThemeLibrary library;
+            try
+            {
+                library = GroupThemeLibrary.Load(store.DataFolder);
+                library.Include(group, false);
+            }
+            catch (Exception error)
+            {
+                if (!(error is IOException || error is UnauthorizedAccessException || error is SerializationException))
+                    throw;
+                MessageBox.Show(owner, L.T("Не удалось открыть список тем. ", "Could not open the theme list.") + error.Message,
+                    Ui.AppName, MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
+            }
             var today = ClassSchedule.MoscowToday();
             var end = new DateTime(today.Month > 5 ? today.Year + 1 : today.Year, 5, 31);
-            var name = Input(creating ? "" : group.Name, 80);
-            var topic = Options(GroupProfile.Topics, group.Topic);
-            var style = Options(new[] { L.T("По теме занятия", "Use lesson topic") }.Concat(GroupProfile.Styles), (group.Style ?? -1) + 1);
+            var name = Input(creating ? "" : group.Name, nameLimit);
+            string addNew = L.T("Новое", "New");
+            var presetTopics = GroupProfile.Topics;
+            var presetStyles = new[] { L.T("По теме занятия", "Use lesson topic") }.Concat(GroupProfile.Styles).ToArray();
+            var savedTopics = library.Topics.ToList();
+            var savedStyles = library.Styles.ToList();
+            int firstCustomTopic = presetTopics.Length;
+            int firstCustomStyle = presetStyles.Length;
+            int newTopicIndex = firstCustomTopic + savedTopics.Count;
+            int newStyleIndex = firstCustomStyle + savedStyles.Count;
+            var topic = Options(presetTopics.Concat(savedTopics).Concat(new[] { addNew }),
+                group.CustomTopic == null ? group.Topic : firstCustomTopic + savedTopics.FindIndex(
+                    value => string.Equals(value, group.CustomTopic, StringComparison.OrdinalIgnoreCase)));
+            var style = Options(presetStyles.Concat(savedStyles.Select(value => value.Name)).Concat(new[] { addNew }),
+                group.CustomStyle == null ? (group.Style ?? -1) + 1 : firstCustomStyle + savedStyles.FindIndex(
+                    value => string.Equals(value.Name, group.CustomStyle, StringComparison.OrdinalIgnoreCase)));
+            var topicName = Input("", nameLimit);
+            var styleName = Input("", nameLimit);
+            var styleBanners = new Dictionary<int, string>();
+            for (int i = 0; i < savedStyles.Count; i++)
+                styleBanners[firstCustomStyle + i] = savedStyles[i].Banner;
+            styleBanners[style.SelectedIndex] = group.StyleBanner;
+            var editedBanners = new HashSet<int>();
             var startDate = Input((creating ? today : group.Start).ToString("dd.MM.yyyy"), 10);
             var endDate = Input((creating ? end : group.End).ToString("dd.MM.yyyy"), 10);
             var time = Input(group.Time ?? "", 5);
-            var brand = Input(group.Brand ?? "", 60);
-            var banner = Input(group.Banner ?? "", 60);
-            var ratingTitle = Input(group.RatingTitle ?? "", 60);
-            var tasksTitle = Input(group.TasksTitle ?? "", 60);
+            var banner = Input(group.Banner ?? "", headingLimit);
+            var ratingTitle = Input(group.RatingTitle ?? "", headingLimit);
+            var tasksTitle = Input(group.TasksTitle ?? "", headingLimit);
             var background = Input(group.Background ?? "", 7);
             var days = Enumerable.Range(1, 7).Select(number => number % 7).Select(number =>
                 new CheckBox { Content = GroupProfile.Days[number], Tag = number, Foreground = Ui.TextColor,
@@ -98,11 +134,45 @@ namespace TeacherPowerToys
             });
             string pendingFont = null;
             string fontId = group.FontId;
+            Func<GroupProfile> appearance = delegate
+            {
+                string hex = background.Text.Trim();
+                if (hex.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(hex, "^#[0-9A-Fa-f]{6}$"))
+                    throw new ArgumentException(L.T("Укажите цвет как #RRGGBB, например #102435.", "Enter a color as #RRGGBB, for example #102435."));
+                int topicIndex = topic.SelectedIndex;
+                int styleIndex = style.SelectedIndex;
+                string customTopic = topicIndex == newTopicIndex ? LimitedGroupText(topicName)
+                    : topicIndex >= firstCustomTopic ? savedTopics[topicIndex - firstCustomTopic] : null;
+                string customStyle = styleIndex == newStyleIndex ? LimitedGroupText(styleName)
+                    : styleIndex >= firstCustomStyle ? savedStyles[styleIndex - firstCustomStyle].Name : null;
+                string styleBanner;
+                styleBanners.TryGetValue(styleIndex, out styleBanner);
+                return new GroupProfile
+                {
+                    Name = LimitedGroupText(name), Topic = customTopic == null ? topicIndex : 0,
+                    Style = customStyle != null || styleIndex == 0 ? (int?)null : styleIndex - 1,
+                    CustomTopic = customTopic, TopicPicture = group.TopicPicture,
+                    CustomStyle = customStyle, StyleBanner = styleBanner,
+                    Brand = group.Brand, Banner = LimitedGroupText(banner), RatingTitle = LimitedGroupText(ratingTitle),
+                    TasksTitle = LimitedGroupText(tasksTitle), Background = hex, FontId = fontId
+                };
+            };
             var editor = new Editor(owner, creating ? L.T("Новая группа", "New group") : L.T("Стиль и расписание", "Style and schedule"),
                 L.T("Пустые поля оформления используют значения выбранной темы.", "Leave style fields blank to use the selected theme defaults."), L.T("Сохранить", "Save"), delegate
             {
-                if (string.IsNullOrWhiteSpace(name.Text))
+                var profile = appearance();
+                if (string.IsNullOrEmpty(profile.Name))
                     throw new ArgumentException(L.T("Укажите название группы.", "Enter a group name."));
+                if (profile.CustomTopic == "")
+                    throw new ArgumentException(L.T("Введите название новой темы занятия.", "Enter a name for the new lesson topic."));
+                if (profile.CustomStyle == "")
+                    throw new ArgumentException(L.T("Введите название новой темы оформления.", "Enter a name for the new visual theme."));
+                if (topic.SelectedIndex == newTopicIndex &&
+                    presetTopics.Concat(savedTopics).Contains(profile.CustomTopic, StringComparer.OrdinalIgnoreCase))
+                    throw new ArgumentException(L.T("Такая тема занятия уже есть. Выберите её из списка.", "This lesson topic already exists. Select it from the list."));
+                if (style.SelectedIndex == newStyleIndex &&
+                    presetStyles.Concat(savedStyles.Select(value => value.Name)).Contains(profile.CustomStyle, StringComparer.OrdinalIgnoreCase))
+                    throw new ArgumentException(L.T("Такое оформление уже есть. Выберите его из списка.", "This visual style already exists. Select it from the list."));
                 int weekdays = days.Where(day => day.IsChecked == true).Sum(day => 1 << (int)day.Tag);
                 if (weekdays == 0)
                     throw new ArgumentException(L.T("Выберите дни занятий.", "Select lesson days."));
@@ -114,7 +184,7 @@ namespace TeacherPowerToys
                 string hours = time.Text.Trim();
                 if (hours.Length > 0 && !DateTime.TryParseExact(hours, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out parsedTime))
                     throw new ArgumentException(L.T("Укажите время в формате ЧЧ:ММ.", "Enter a time in HH:MM format."));
-                var overrides = new System.Collections.Generic.Dictionary<int, string>();
+                var overrides = new Dictionary<int, string>();
                 foreach (var day in days.Where(day => day.IsChecked == true))
                 {
                     int index = (int)day.Tag;
@@ -125,9 +195,6 @@ namespace TeacherPowerToys
                         throw new ArgumentException(L.T("Проверьте время для «", "Check the time for “") + GroupProfile.Days[index] + L.T("». Формат ЧЧ:ММ.", "”. Use HH:MM."));
                     overrides.Add(index, dayTime);
                 }
-                string hex = background.Text.Trim();
-                if (hex.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(hex, "^#[0-9A-Fa-f]{6}$"))
-                    throw new ArgumentException(L.T("Укажите цвет как #RRGGBB, например #102435.", "Enter a color as #RRGGBB, for example #102435."));
                 if (pendingFont != null)
                 {
                     fontId = Guid.NewGuid().ToString("N");
@@ -136,18 +203,20 @@ namespace TeacherPowerToys
                     File.Copy(pendingFont, Path.Combine(target, "font" + Path.GetExtension(pendingFont)));
                     pendingFont = null;
                 }
-                store.SaveGroup(new GroupProfile
-                {
-                    Name = name.Text.Trim(), Topic = topic.SelectedIndex,
-                    Style = style.SelectedIndex == 0 ? (int?)null : style.SelectedIndex - 1,
-                    Weekdays = weekdays, Time = hours, DayTimes = overrides.Count == 0 ? null : overrides,
-                    From = ClassSchedule.Key(from), Until = ClassSchedule.Key(until),
-                    Brand = brand.Text.Trim(), Banner = banner.Text.Trim(), RatingTitle = ratingTitle.Text.Trim(),
-                    TasksTitle = tasksTitle.Text.Trim(), Background = hex, FontId = fontId
-                });
+                profile.Weekdays = weekdays;
+                profile.Time = hours;
+                profile.DayTimes = overrides.Count == 0 ? null : overrides;
+                profile.From = ClassSchedule.Key(from);
+                profile.Until = ClassSchedule.Key(until);
+                profile.FontId = fontId;
+                library.Include(profile, editedBanners.Contains(style.SelectedIndex));
+                library.Save();
+                store.SaveGroup(profile);
             });
             editor.Field(L.T("Название группы", "Group name"), name);
             editor.Field(L.T("Тема занятия", "Lesson topic"), topic);
+            var topicFields = editor.CustomFields(topic, newTopicIndex);
+            editor.Field(L.T("Название новой темы занятия", "New lesson topic name"), topicName, topicFields);
             var weekdaysRow = new System.Windows.Controls.Primitives.UniformGrid { Columns = 7, Margin = new Thickness(0, 4, 0, 0) };
             foreach (var day in days)
             {
@@ -168,9 +237,33 @@ namespace TeacherPowerToys
             editor.Field(L.T("Время занятия (ЧЧ:ММ)", "Lesson time (HH:MM)"), time);
             editor.Field(L.T("Начало периода (ДД.ММ.ГГГГ)", "Start date (DD.MM.YYYY)"), startDate);
             editor.Field(L.T("Конец периода (ДД.ММ.ГГГГ)", "End date (DD.MM.YYYY)"), endDate);
-            editor.Field(L.T("Тема оформления", "Visual theme"), style);
-            editor.Field(L.T("Название на экране и в панели", "Name on the dashboard and presentation screen"), brand);
+            editor.Field(L.T("Визуальное оформление", "Visual style"), style);
+            var styleFields = editor.CustomFields(style, newStyleIndex);
+            editor.Field(L.T("Название нового оформления", "New visual style name"), styleName, styleFields);
+            var bannerFields = new StackPanel();
+            editor.fields.Children.Add(bannerFields);
+            Action refreshBanner = delegate
+            {
+                bannerFields.Children.Clear();
+                int selection = style.SelectedIndex;
+                string picture;
+                styleBanners.TryGetValue(selection, out picture);
+                editor.ImageField(L.T("Баннер оформления", "Style banner"), false, picture, ImagePreview, value =>
+                {
+                    styleBanners[selection] = value;
+                    editedBanners.Add(selection);
+                }, bannerFields, 1600);
+            };
+            style.SelectionChanged += delegate { refreshBanner(); };
+            refreshBanner();
+            var bannerHint = Ui.Wrap(L.T("Рекомендуемый размер — 1540 × 400 пикселей (примерно 4:1).",
+                "Recommended size: 1540 × 400 pixels (about 4:1)."), 12, Ui.Muted);
+            bannerHint.Margin = new Thickness(0, 7, 0, 0);
+            editor.fields.Children.Add(bannerHint);
             editor.Field(L.T("Надпись на главном баннере", "Main banner text"), banner);
+            var bannerTextHint = Ui.Wrap(L.T("Текст баннера также отображается в верхней панели.", "The banner text also appears in the top bar."), 12, Ui.Muted);
+            bannerTextHint.Margin = new Thickness(0, 5, 0, 0);
+            editor.fields.Children.Add(bannerTextHint);
             editor.Field(L.T("Заголовок рейтинга", "Leaderboard heading"), ratingTitle);
             editor.Field(L.T("Заголовок заданий", "Tasks heading"), tasksTitle);
             editor.Field(L.T("Цвет фона (#RRGGBB)", "Background color (#RRGGBB)"), background);
@@ -208,7 +301,46 @@ namespace TeacherPowerToys
             var fontHint = Ui.Wrap(L.CyrillicFontHint, 12, Ui.Muted);
             fontHint.Margin = new Thickness(0, 8, 0, 0);
             editor.fields.Children.Add(fontHint);
+            var preview = Ui.Button(L.T("Предпросмотр", "Preview"), null, delegate
+            {
+                try
+                {
+                    var draft = appearance();
+                    var font = pendingFont == null ? GroupProfile.LoadFont(store.DataFolder, fontId)
+                        : GroupProfile.PreviewFont(pendingFont);
+                    new GroupPreview(editor, draft, font).ShowDialog();
+                }
+                catch (Exception error)
+                {
+                    if (!(error is ArgumentException || error is IOException || error is UnauthorizedAccessException ||
+                        error is FormatException || error is NotSupportedException))
+                        throw;
+                    editor.ShowError(error.Message);
+                }
+            });
+            preview.Margin = new Thickness(8, 0, 0, 0);
+            editor.actions.Children.Insert(1, preview);
             return editor.ShowDialog() == true;
+        }
+
+        private StackPanel CustomFields(ComboBox selector, int customIndex)
+        {
+            var section = new StackPanel();
+            Action refresh = () => section.Visibility = selector.SelectedIndex == customIndex ? Visibility.Visible : Visibility.Collapsed;
+            selector.SelectionChanged += delegate { refresh(); };
+            refresh();
+            fields.Children.Add(section);
+            return section;
+        }
+
+        private static string LimitedGroupText(TextBox field)
+        {
+            string value = field.Text.Trim();
+            if (value.Length > field.MaxLength)
+                throw new ArgumentException(string.Format(L.Culture,
+                    L.T("Поле «{0}» должно содержать не больше {1} символов.", "The “{0}” field must contain at most {1} characters."),
+                    AutomationProperties.GetName(field), field.MaxLength));
+            return value;
         }
 
         private static ComboBox Options(System.Collections.Generic.IEnumerable<string> labels, int selected)
@@ -237,7 +369,7 @@ namespace TeacherPowerToys
             editor.Field(L.T("Всего баллов", "Total points"), total);
             editor.Field(L.T("Оформление карточки", "Card theme"), theme);
             Func<string, Border> avatarView = picture =>
-                ClassroomImages.Avatar(name.Text, picture, 56, StudentThemes.All[theme.SelectedIndex]);
+                ClassroomImages.Avatar(name.Text, picture, 96, StudentThemes.All[theme.SelectedIndex]);
             var preview = editor.ImageField(L.T("Аватарка", "Avatar"), true, avatar, avatarView, picture => avatar = picture);
             theme.SelectionChanged += delegate
             {
@@ -269,7 +401,7 @@ namespace TeacherPowerToys
             editor.Field(L.T("Название", "Title"), title);
             editor.Field(L.T("Описание (необязательно)", "Description (optional)"), description);
             editor.Field(L.T("Баллы за выполнение", "Points for completion"), points);
-            editor.ImageField(L.T("Изображение задания", "Task image"), false, picture, TaskPreview, value => picture = value);
+            editor.ImageField(L.T("Изображение задания", "Task image"), false, picture, ImagePreview, value => picture = value);
             editor.ShowDialog();
         }
 
@@ -321,7 +453,7 @@ namespace TeacherPowerToys
             editor.ShowDialog();
         }
 
-        private void Field(string label, Control input)
+        private void Field(string label, Control input, Panel section = null)
         {
             var caption = new Label
             {
@@ -329,21 +461,29 @@ namespace TeacherPowerToys
                 FontWeight = FontWeights.SemiBold, FontSize = 13, Padding = new Thickness(0, 10, 0, 5)
             };
             AutomationProperties.SetName(input, label);
-            fields.Children.Add(caption);
-            fields.Children.Add(input);
+            var target = section ?? fields;
+            target.Children.Add(caption);
+            target.Children.Add(input);
             if (firstField == null)
                 firstField = input;
         }
 
-        private ContentControl ImageField(string label, bool avatar, string current, Func<string, Border> render, Action<string> set)
+        private ContentControl ImageField(string label, bool avatar, string current, Func<string, Border> render,
+            Action<string> set, Panel section = null, int maxSide = 1080)
         {
             var caption = Ui.Text(label, 13, Ui.TextColor, true);
             caption.Margin = new Thickness(0, 11, 0, 6);
-            fields.Children.Add(caption);
+            var target = section ?? fields;
+            target.Children.Add(caption);
 
-            var row = Ui.Row();
-            var preview = new ContentControl { Margin = new Thickness(0, 0, 11, 0), Content = render(current) };
-            row.Children.Add(preview);
+            var row = ClassroomViews.Grid(0, 12, -1);
+            var preview = new ContentControl
+            {
+                HorizontalContentAlignment = avatar ? HorizontalAlignment.Left : HorizontalAlignment.Stretch,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                Content = render(current)
+            };
+            ClassroomViews.Put(row, preview, 0);
             var remove = Ui.Button(avatar ? L.T("Убрать фото", "Remove photo") : L.T("Убрать изображение", "Remove image"), "trash", delegate
             {
                 set(null);
@@ -356,7 +496,7 @@ namespace TeacherPowerToys
             {
                 var picker = new OpenFileDialog
                 {
-                    Title = avatar ? L.T("Выберите фото ученика", "Choose a student photo") : L.T("Выберите изображение задания", "Choose a task image"),
+                    Title = avatar ? L.T("Выберите фото ученика", "Choose a student photo") : label,
                     Filter = L.T("Изображения (*.jpg, *.png, *.bmp, *.gif, *.tiff)|*.jpg;*.jpeg;*.jfif;*.png;*.bmp;*.gif;*.tif;*.tiff|Все файлы|*.*", "Images (*.jpg, *.png, *.bmp, *.gif, *.tiff)|*.jpg;*.jpeg;*.jfif;*.png;*.bmp;*.gif;*.tif;*.tiff|All files|*.*"),
                     CheckFileExists = true
                 };
@@ -364,7 +504,7 @@ namespace TeacherPowerToys
                     return;
                 try
                 {
-                    string picture = ClassroomImages.Import(picker.FileName, avatar);
+                    string picture = ClassroomImages.Import(picker.FileName, avatar, maxSide);
                     preview.Content = render(picture);
                     set(picture);
                     remove.IsEnabled = true;
@@ -378,18 +518,20 @@ namespace TeacherPowerToys
                     ShowError(L.T("Не удалось открыть изображение. ", "Could not open the image. ") + error.Message);
                 }
             });
-            row.Children.Add(choose);
-            remove.Margin = new Thickness(7, 0, 0, 0);
-            row.Children.Add(remove);
-            fields.Children.Add(row);
+            var actions = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            actions.Children.Add(choose);
+            remove.Margin = new Thickness(0, 8, 0, 0);
+            actions.Children.Add(remove);
+            ClassroomViews.Put(row, actions, 2);
+            target.Children.Add(row);
             return preview;
         }
 
-        private static Border TaskPreview(string encoded)
+        private static Border ImagePreview(string encoded)
         {
             var photo = ClassroomImages.Decode(encoded);
             var preview = Ui.Box(Ui.Panel, Ui.Line, 7);
-            preview.Width = preview.Height = 82;
+            preview.Height = 132;
             if (photo == null)
                 preview.Child = Ui.Icon("photo", Ui.Muted, 23);
             else

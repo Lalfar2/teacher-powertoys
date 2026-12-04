@@ -37,8 +37,16 @@ namespace TeacherPowerToys
         [DataMember] public string RatingTitle { get; set; }
         [DataMember] public string TasksTitle { get; set; }
         [DataMember] public string FontId { get; set; }
+        [DataMember(EmitDefaultValue = false)] public string CustomTopic { get; set; }
+        [DataMember(EmitDefaultValue = false)] public string TopicPicture { get; set; }
+        [DataMember(EmitDefaultValue = false)] public string CustomStyle { get; set; }
+        [DataMember(EmitDefaultValue = false)] public string StyleBanner { get; set; }
 
         public int StyleIndex { get { return Style ?? Topic; } }
+        public string TopicName { get { return CustomTopic ?? Topics[Topic]; } }
+        public string StyleName { get { return CustomStyle ?? (Style == null && CustomTopic != null ? CustomTopic : Styles[StyleIndex]); } }
+        public bool HasCustomAppearance { get { return CustomStyle != null || (Style == null && CustomTopic != null); } }
+        public bool UsesOceanBackdrop { get { return !HasCustomAppearance && StyleIndex == 0; } }
         public string DisplayName { get { return Name == LegacyName ? L.T(LegacyName, "Thursday group") : Name; } }
         public DateTime Start { get { return ParseDate(From); } }
         public DateTime End { get { return ParseDate(Until); } }
@@ -87,6 +95,14 @@ namespace TeacherPowerToys
             var uri = new Uri(folder + Path.DirectorySeparatorChar);
             var family = Fonts.GetFontFamilies(uri).FirstOrDefault();
             return family == null ? null : new FontFamily(uri, family.Source + ", Gilroy, Segoe UI");
+        }
+
+        public static FontFamily PreviewFont(string path)
+        {
+            var glyph = new GlyphTypeface(new Uri(path));
+            var folder = new Uri(Path.GetDirectoryName(path) + Path.DirectorySeparatorChar);
+            string family = "./" + Uri.EscapeDataString(Path.GetFileName(path)) + "#" + glyph.FamilyNames.Values.First();
+            return new FontFamily(folder, family + ", Gilroy, Segoe UI");
         }
     }
 }

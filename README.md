@@ -1,5 +1,7 @@
 # Teacher PowerToys
 
+<img src="assets/teacher-powertoys-icon.png" alt="Иконка Teacher PowerToys" width="120">
+
 Настольная программа для занятий в кружке или классе. Педагог ведёт журнал и управляет заданиями в своём окне, а на проектор выводит отдельный экран с рейтингом и заданиями для группы.
 
 **[Скачать установщик для Windows](https://github.com/Lalfar2/teacher-powertoys/releases/latest/download/Teacher-PowerToys-Setup.exe)**

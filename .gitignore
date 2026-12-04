@@ -1,6 +1,9 @@
 /*
 !/.gitignore
 !/README.md
+!/assets/
+/assets/*
+!/assets/teacher-powertoys-icon.png
 !/LICENSE
 !/Build.ps1
 !/Build-Installer.ps1

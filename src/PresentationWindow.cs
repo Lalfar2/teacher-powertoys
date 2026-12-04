@@ -1,0 +1,219 @@
+using System;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using Views = TeacherPowerToys.ClassroomViews;
+using Screen = System.Windows.Forms.Screen;
+
+namespace TeacherPowerToys
+{
+    internal sealed class PresentationWindow : Window
+    {
+        private readonly ClassroomStore store;
+        private readonly Window teacher;
+        private readonly StackPanel tabs = Ui.Row();
+        private readonly StackPanel fullScreenControl = Ui.Row();
+        private readonly StackPanel page = new StackPanel { Margin = new Thickness(32, 21, 32, 25), MaxWidth = 1800 };
+        private readonly ScrollViewer scroll;
+        private ClassroomTab active;
+        private bool fullScreen;
+        private readonly TextBlock brandName = Ui.Wrap("", 19, Ui.TextColor, true);
+        private readonly FishBackdrop backdrop = new FishBackdrop { IsHitTestVisible = false, ClipToBounds = true };
+        private WindowState previousState;
+        private NativeRect previousBounds;
+
+        public PresentationWindow(ClassroomStore store, ClassroomTab initial, Window teacher = null)
+        {
+            this.store = store;
+            this.teacher = teacher;
+            Ui.SetupWindow(this);
+            Title = Ui.AppName + " · Экран показа";
+            Width = 1110;
+            Height = 750;
+            MinWidth = 610;
+            MinHeight = 470;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+
+            var layout = Views.Grid(0);
+            layout.SetResourceReference(Panel.BackgroundProperty, "InterfaceBackground");
+            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            Views.Put(layout, Header(), 0);
+            Views.Put(layout, backdrop, 0, 1);
+            scroll = Ui.Scroll(page);
+            Views.Put(layout, scroll, 0, 1);
+            var frame = new Grid { ClipToBounds = true };
+            frame.SetResourceReference(Panel.BackgroundProperty, "InterfaceBackground");
+            var scale = new ScaleTransform(1, 1);
+            layout.LayoutTransform = scale;
+            frame.Children.Add(layout);
+            frame.SizeChanged += delegate(object sender, SizeChangedEventArgs args)
+            {
+                var size = args.NewSize;
+                scale.ScaleX = scale.ScaleY = Math.Max(1, Math.Min(size.Width / 1600, size.Height / 900));
+            };
+            Content = frame;
+
+            SelectTab(initial);
+            RefreshFullScreenButton();
+            PreviewKeyDown += HandleKey;
+            store.Changed += OnChanged;
+            Closed += delegate { store.Changed -= OnChanged; };
+            ContentRendered += PositionOnProjector;
+        }
+
+        private UIElement Header()
+        {
+            var row = Views.Grid(0, -1, -1);
+            var brand = Views.Grid(-1, 0);
+            Views.Put(brand, Ui.IconTile("sonar", 36), 0);
+            brandName.Margin = new Thickness(9, 0, 0, 0);
+            Views.Put(brand, brandName, 1);
+            Views.Put(row, brand, 0);
+            Views.Put(row, tabs, 1);
+            fullScreenControl.Margin = new Thickness(12, 0, 0, 0);
+            Views.Put(row, fullScreenControl, 2);
+            row.Margin = new Thickness(32, 14, 32, 14);
+            var header = new Border
+            {
+                BorderThickness = new Thickness(0, 0, 0, 1), Child = row
+            };
+            header.SetResourceReference(Border.BackgroundProperty, "InterfaceSidebar");
+            header.SetResourceReference(Border.BorderBrushProperty, "InterfaceLine");
+            return header;
+        }
+
+        private void SelectTab(ClassroomTab tab)
+        {
+            active = tab;
+            RefreshTabs();
+            RenderPage();
+            scroll.ScrollToTop();
+        }
+
+        private void RefreshTabs()
+        {
+            tabs.Children.Clear();
+            tabs.Children.Add(Views.Tab("Рейтинг", "rank", () => SelectTab(ClassroomTab.Rating), active == ClassroomTab.Rating));
+            var tasks = Views.Tab("Задания", "tasks", () => SelectTab(ClassroomTab.Tasks), active == ClassroomTab.Tasks);
+            tasks.Margin = new Thickness(4, 0, 0, 0);
+            tabs.Children.Add(tasks);
+        }
+
+        private void OnChanged(ClassroomTab tab)
+        {
+            if (tab == ClassroomTab.Style)
+                RefreshTabs();
+            if (tab == ClassroomTab.Style || active == tab || (active == ClassroomTab.Rating && tab == ClassroomTab.Attendance))
+                RenderPage();
+        }
+
+        private void RenderPage()
+        {
+            page.Children.Clear();
+            Title = Ui.AppName + " · Экран показа";
+            brandName.Text = Ui.AppName;
+            backdrop.Visibility = Ui.StyleIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
+            bool rating = active == ClassroomTab.Rating;
+            var banner = Ui.Hero(rating ? Ui.RatingTitle : Ui.TasksTitle,
+                Ui.TopicTitle, rating ? 145 : 108, 36);
+            banner.Margin = new Thickness(0, 0, 0, rating ? 17 : 10);
+            page.Children.Add(banner);
+            if (rating)
+            {
+                page.Children.Add(store.Data.Students.Count == 0
+                    ? (UIElement)Ui.Empty("people", "Рейтинг пока пуст", "Здесь появятся результаты группы.", null)
+                    : Views.StudentCards(store.Data.Students, true));
+                return;
+            }
+
+            FrameworkElement picker;
+            var board = Views.TaskBoard(this, store, true, out picker);
+            picker.HorizontalAlignment = HorizontalAlignment.Right;
+            picker.Margin = new Thickness(0, 0, 0, 10);
+            page.Children.Add(picker);
+            page.Children.Add(board);
+        }
+
+        private void PositionOnProjector(object sender, EventArgs args)
+        {
+            ContentRendered -= PositionOnProjector;
+            var source = teacher == null ? Screen.PrimaryScreen : Screen.FromHandle(new WindowInteropHelper(teacher).Handle);
+            var projector = Screen.AllScreens.FirstOrDefault(screen => screen.DeviceName != source.DeviceName);
+            if (projector == null)
+                return;
+            EnterFullScreen(projector);
+        }
+
+        private void HandleKey(object sender, KeyEventArgs args)
+        {
+            if (args.Key == Key.F11)
+            {
+                ToggleFullScreen();
+                args.Handled = true;
+            }
+            else if (args.Key == Key.Escape && fullScreen)
+            {
+                ExitFullScreen();
+                args.Handled = true;
+            }
+        }
+
+        private void RefreshFullScreenButton()
+        {
+            fullScreenControl.Children.Clear();
+            var button = Ui.Button(fullScreen ? "Выйти из полноэкранного режима (Esc)" : "На весь экран (F11)",
+                fullScreen ? "exit-full" : "full", ToggleFullScreen, false, true);
+            fullScreenControl.Children.Add(button);
+        }
+
+        private void ToggleFullScreen()
+        {
+            if (fullScreen)
+                ExitFullScreen();
+            else
+                EnterFullScreen(Screen.FromHandle(new WindowInteropHelper(this).Handle));
+        }
+
+        private void EnterFullScreen(Screen screen)
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            previousState = WindowState;
+            WindowState = WindowState.Normal;
+            GetWindowRect(handle, out previousBounds);
+            WindowStyle = WindowStyle.None;
+            ResizeMode = ResizeMode.NoResize;
+            var bounds = screen.Bounds;
+            SetWindowPos(handle, IntPtr.Zero, bounds.Left, bounds.Top, bounds.Width, bounds.Height, 0x34);
+            fullScreen = true;
+            RefreshFullScreenButton();
+        }
+
+        private void ExitFullScreen()
+        {
+            WindowStyle = WindowStyle.SingleBorderWindow;
+            ResizeMode = ResizeMode.CanResize;
+            var handle = new WindowInteropHelper(this).Handle;
+            SetWindowPos(handle, IntPtr.Zero, previousBounds.Left, previousBounds.Top,
+                previousBounds.Right - previousBounds.Left, previousBounds.Bottom - previousBounds.Top, 0x34);
+            WindowState = previousState;
+            fullScreen = false;
+            RefreshFullScreenButton();
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativeRect { public int Left, Top, Right, Bottom; }
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetWindowRect(IntPtr handle, out NativeRect bounds);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetWindowPos(IntPtr handle, IntPtr after, int x, int y, int width, int height, uint flags);
+    }
+}

@@ -30,6 +30,7 @@ namespace TeacherPowerToys
             try
             {
                 Directory.CreateDirectory(dataFolder);
+                L.Load(dataFolder);
                 using (FileStream lockFile = OpenSession(dataFolder))
                 {
                     if (lockFile == null)
@@ -44,7 +45,7 @@ namespace TeacherPowerToys
             {
                 if (!(error is IOException || error is UnauthorizedAccessException || error is SerializationException))
                     throw;
-                MessageBox.Show("Не удалось открыть данные клуба. Проверьте доступ к папке:\n" + dataFolder
+                MessageBox.Show(L.T("Не удалось открыть данные клуба. Проверьте доступ к папке:\n", "Could not open club data. Check access to this folder:\n") + dataFolder
                     + "\n\n" + error.Message, Ui.AppName, MessageBoxButton.OK, MessageBoxImage.Error);
                 return 1;
             }
@@ -98,7 +99,7 @@ namespace TeacherPowerToys
             {
                 if (!((error.HResult & 0xFFFF) == 32))
                     throw;
-                MessageBox.Show("Приложение уже открыто. Переключитесь на запущенное окно.", Ui.AppName,
+                MessageBox.Show(L.T("Приложение уже открыто. Переключитесь на запущенное окно.", "The app is already open. Switch to the existing window."), Ui.AppName,
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 return null;
             }

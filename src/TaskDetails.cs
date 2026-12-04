@@ -48,7 +48,7 @@ namespace TeacherPowerToys
                 content.Children.Add(description);
             }
 
-            var close = Ui.Button("Закрыть", null, view.Close);
+            var close = Ui.Button(L.T("Закрыть", "Close"), null, view.Close);
             close.HorizontalAlignment = HorizontalAlignment.Right;
             close.Margin = new Thickness(0, 16, 0, 0);
             content.Children.Add(close);

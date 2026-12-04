@@ -11,9 +11,17 @@ namespace TeacherPowerToys
     [DataContract]
     internal sealed class GroupProfile
     {
-        public static readonly string[] Topics = { "Робототехника", "Схемотехника", "3D-моделирование", "Управление дронами", "Робототехника на основе наборов" };
-        public static readonly string[] Styles = { "Подводная лаборатория", "Электронная мастерская", "3D-студия", "Лётная станция", "Конструкторское бюро" };
-        public static readonly string[] Days = { "Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб" };
+        private static readonly string[] RussianTopics = { "Робототехника", "Схемотехника", "3D-моделирование", "Управление дронами", "Робототехника на основе наборов" };
+        private static readonly string[] EnglishTopics = { "Robotics", "Electronics", "3D modeling", "Drone piloting", "Kit-based robotics" };
+        private static readonly string[] RussianStyles = { "Подводная лаборатория", "Электронная мастерская", "3D-студия", "Лётная станция", "Конструкторское бюро" };
+        private static readonly string[] EnglishStyles = { "Underwater lab", "Electronics workshop", "3D studio", "Flight station", "Design workshop" };
+        private static readonly string[] RussianDays = { "Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб" };
+        private static readonly string[] EnglishDays = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+        private const string LegacyName = "Группа по четвергам";
+
+        public static string[] Topics { get { return L.IsEnglish ? EnglishTopics : RussianTopics; } }
+        public static string[] Styles { get { return L.IsEnglish ? EnglishStyles : RussianStyles; } }
+        public static string[] Days { get { return L.IsEnglish ? EnglishDays : RussianDays; } }
 
         [DataMember] public string Name { get; set; }
         [DataMember] public int Topic { get; set; }
@@ -31,6 +39,7 @@ namespace TeacherPowerToys
         [DataMember] public string FontId { get; set; }
 
         public int StyleIndex { get { return Style ?? Topic; } }
+        public string DisplayName { get { return Name == LegacyName ? L.T(LegacyName, "Thursday group") : Name; } }
         public DateTime Start { get { return ParseDate(From); } }
         public DateTime End { get { return ParseDate(Until); } }
         public string TimeFor(DayOfWeek day)
@@ -45,19 +54,20 @@ namespace TeacherPowerToys
             {
                 var days = Enumerable.Range(1, 7).Select(index => index % 7)
                     .Where(index => (Weekdays & (1 << index)) != 0);
+                var dayNames = Days;
                 if (DayTimes == null || DayTimes.Count == 0)
-                    return string.Join(", ", days.Select(index => Days[index])) + (string.IsNullOrEmpty(Time) ? "" : " · " + Time);
+                    return string.Join(", ", days.Select(index => dayNames[index])) + (string.IsNullOrEmpty(Time) ? "" : " · " + Time);
                 return string.Join(", ", days.Select(index =>
                 {
                     string hours = TimeFor((DayOfWeek)index);
-                    return Days[index] + (string.IsNullOrEmpty(hours) ? "" : " " + hours);
+                    return dayNames[index] + (string.IsNullOrEmpty(hours) ? "" : " " + hours);
                 }));
             }
         }
 
         public static GroupProfile Legacy()
         {
-            return new GroupProfile { Name = "Группа по четвергам", Weekdays = 1 << (int)DayOfWeek.Thursday,
+            return new GroupProfile { Name = LegacyName, Weekdays = 1 << (int)DayOfWeek.Thursday,
                 From = ClassSchedule.Key(ClassSchedule.Start), Until = ClassSchedule.Key(ClassSchedule.End) };
         }
 

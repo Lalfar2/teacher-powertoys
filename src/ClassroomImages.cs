@@ -21,12 +21,12 @@ namespace TeacherPowerToys
             using (var source = File.OpenRead(path))
             {
                 if (source.Length > 40L * 1024 * 1024)
-                    throw new ArgumentException("Выберите изображение размером до 40 МБ.");
+                    throw new ArgumentException(L.T("Выберите изображение размером до 40 МБ.", "Choose an image no larger than 40 MB."));
 
                 using (var image = DrawingImage.FromStream(source, true, false))
                 {
                     if ((long)image.Width * image.Height > 70000000)
-                        throw new ArgumentException("Выберите изображение разрешением до 70 мегапикселей.");
+                        throw new ArgumentException(L.T("Выберите изображение разрешением до 70 мегапикселей.", "Choose an image with a resolution of up to 70 megapixels."));
 
                     int side = Math.Min(image.Width, image.Height);
                     var area = avatar

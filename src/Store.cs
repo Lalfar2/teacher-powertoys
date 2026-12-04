@@ -125,11 +125,11 @@ namespace TeacherPowerToys
 
         public void SaveStudent(Guid? id, string name, long points, string avatar, int? theme = null)
         {
-            name = RequiredText(name, MaxNameLength, "Укажите имя ученика.");
+            name = RequiredText(name, MaxNameLength, L.T("Укажите имя ученика.", "Enter a student name."));
             if (points < 0)
-                throw new ArgumentException("Общее количество баллов должно быть не меньше нуля.");
+                throw new ArgumentException(L.T("Общее количество баллов должно быть не меньше нуля.", "Total points must be zero or more."));
             if (theme.HasValue && !StudentThemes.IsValid(theme))
-                throw new ArgumentException("Выберите оформление карточки.");
+                throw new ArgumentException(L.T("Выберите оформление карточки.", "Select a card theme."));
             var existing = id.HasValue ? Data.Students.Single(item => item.Id == id.Value) : null;
             var student = new Student
             {
@@ -159,21 +159,21 @@ namespace TeacherPowerToys
         public void Award(Guid id, int points, Guid? taskId = null, string note = null)
         {
             if (points == 0 || points < -MaxAward || points > MaxAward)
-                throw new ArgumentException("Введите целое число от −999 999 до 999 999, кроме нуля.");
+                throw new ArgumentException(L.T("Введите целое число от −999 999 до 999 999, кроме нуля.", "Enter a nonzero whole number between −999,999 and 999,999."));
 
             var student = Data.Students.Single(item => item.Id == id);
             long newTotal = checked(student.Points + points);
             if (newTotal < 0)
-                throw new ArgumentException("После списания у ученика должно остаться хотя бы 0 баллов.");
+                throw new ArgumentException(L.T("После списания у ученика должно остаться хотя бы 0 баллов.", "The student must have at least zero points after the deduction."));
             note = (note ?? "").Trim();
             if (note.Length > MaxPointNoteLength)
-                throw new ArgumentException("Сократите комментарий до 160 символов.");
+                throw new ArgumentException(L.T("Сократите комментарий до 160 символов.", "Keep the note to 160 characters or fewer."));
             string reason = points > 0 ? "Ручное начисление" : "Ручное списание";
             if (taskId.HasValue)
             {
                 var task = Data.Tasks.FirstOrDefault(item => item.Id == taskId.Value && !item.IsArchived);
                 if (task == null)
-                    throw new ArgumentException("Выберите задание из активных.");
+                    throw new ArgumentException(L.T("Выберите задание из активных.", "Select an active task."));
                 reason = "Задание «" + task.Title + "»";
             }
             if (note.Length > 0)
@@ -187,7 +187,7 @@ namespace TeacherPowerToys
             string day = ClassSchedule.Key(date);
             var mark = Data.Attendance.SingleOrDefault(item => item.Day == day && item.StudentId == studentId);
             if (!ClassSchedule.IsLesson(date, Group) && (present || mark == null))
-                throw new ArgumentException("Выберите дату занятия.");
+                throw new ArgumentException(L.T("Выберите дату занятия.", "Select a lesson date."));
             if ((mark != null) == present)
                 return;
             var student = Data.Students.Single(item => item.Id == studentId);
@@ -208,13 +208,13 @@ namespace TeacherPowerToys
         public void SaveTask(Guid? id, string title, string description, int points, string picture)
         {
             if (id.HasValue && Data.Tasks.Single(item => item.Id == id.Value).IsArchived)
-                throw new ArgumentException("Чтобы изменить задание, сначала восстановите его из архива.");
-            title = RequiredText(title, MaxTitleLength, "Укажите название задания.");
+                throw new ArgumentException(L.T("Чтобы изменить задание, сначала восстановите его из архива.", "Restore the task from the archive before editing it."));
+            title = RequiredText(title, MaxTitleLength, L.T("Укажите название задания.", "Enter a task title."));
             description = (description ?? "").Trim();
             if (description.Length > MaxDescriptionLength)
-                throw new ArgumentException("Сократите описание задания до 1 800 символов.");
+                throw new ArgumentException(L.T("Сократите описание задания до 1 800 символов.", "Keep the task description to 1,800 characters or fewer."));
             if (points < 1 || points > MaxAward)
-                throw new ArgumentException("Введите целое число баллов от 1 до 999 999.");
+                throw new ArgumentException(L.T("Введите целое число баллов от 1 до 999 999.", "Enter a whole number between 1 and 999,999."));
 
             var task = new LessonTask
             {
@@ -362,7 +362,7 @@ namespace TeacherPowerToys
         {
             var data = (Classroom)Serializer.ReadObject(file);
             if (data == null || data.Students == null || data.Tasks == null)
-                throw new SerializationException("Неверный формат файла данных.");
+                throw new SerializationException(L.T("Неверный формат файла данных.", "Invalid data file format."));
             if (data.Attendance == null)
                 data.Attendance = new List<AttendanceMark>();
             StudentThemes.FillMissing(data.Students);
@@ -375,7 +375,7 @@ namespace TeacherPowerToys
             if (value.Length == 0)
                 throw new ArgumentException(message);
             if (value.Length > maxLength)
-                throw new ArgumentException("Максимальная длина поля — " + maxLength + " символов.");
+                throw new ArgumentException(L.T("Максимальная длина поля — ", "Maximum field length is ") + maxLength + L.T(" символов.", " characters."));
             return value;
         }
     }

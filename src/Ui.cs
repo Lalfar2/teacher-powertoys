@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
@@ -17,9 +18,9 @@ namespace TeacherPowerToys
         public static GroupProfile Profile { get; private set; }
         public static int StyleIndex { get { return Profile == null ? 0 : Profile.StyleIndex; } }
         public static string AppName { get { return Profile == null || string.IsNullOrEmpty(Profile.Brand) ? "Teacher PowerToys" : Profile.Brand; } }
-        public static string RatingTitle { get { return Profile == null || string.IsNullOrEmpty(Profile.RatingTitle) ? "Баллы учеников" : Profile.RatingTitle; } }
-        public static string TasksTitle { get { return Profile == null || string.IsNullOrEmpty(Profile.TasksTitle) ? "Задания" : Profile.TasksTitle; } }
-        public static string TopicTitle { get { return Profile == null || string.IsNullOrEmpty(Profile.Banner) ? (Profile == null || Profile.Topic == 0 ? "Подводная робототехника" : GroupProfile.Topics[Profile.Topic]) : Profile.Banner; } }
+        public static string RatingTitle { get { return Profile == null || string.IsNullOrEmpty(Profile.RatingTitle) ? L.T("Баллы учеников", "Student points") : Profile.RatingTitle; } }
+        public static string TasksTitle { get { return Profile == null || string.IsNullOrEmpty(Profile.TasksTitle) ? L.T("Задания", "Tasks") : Profile.TasksTitle; } }
+        public static string TopicTitle { get { return Profile == null || string.IsNullOrEmpty(Profile.Banner) ? (Profile == null || Profile.Topic == 0 ? L.T("Подводная робототехника", "Underwater robotics") : GroupProfile.Topics[Profile.Topic]) : Profile.Banner; } }
         public static SolidColorBrush Background = (SolidColorBrush)Color("#071522");
         public static SolidColorBrush Sidebar = (SolidColorBrush)Color("#091A2A");
         public static SolidColorBrush Panel = (SolidColorBrush)Color("#102538");
@@ -92,6 +93,7 @@ namespace TeacherPowerToys
         public static void SetupWindow(Window window)
         {
             window.Style = (Style)Application.Current.FindResource(typeof(Window));
+            window.Language = XmlLanguage.GetLanguage(L.Culture.IetfLanguageTag);
             window.SourceInitialized += delegate
             {
                 var handle = new WindowInteropHelper(window).Handle;
@@ -306,10 +308,12 @@ namespace TeacherPowerToys
             return box;
         }
 
-        public static string Number(long value) { return value.ToString("N0", Russian); }
+        public static string Number(long value) { return value.ToString("N0", L.Culture); }
 
         public static string Points(long value)
         {
+            if (L.IsEnglish)
+                return Number(value) + (value == 1 ? " point" : " points");
             var lastTwo = value % 100;
             var last = value % 10;
             string noun = lastTwo >= 11 && lastTwo <= 14 ? "баллов"

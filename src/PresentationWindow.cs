@@ -31,7 +31,7 @@ namespace TeacherPowerToys
             this.store = store;
             this.teacher = teacher;
             Ui.SetupWindow(this);
-            Title = Ui.AppName + " · Экран показа";
+            Title = Ui.AppName + L.T(" · Экран показа", " · Presentation");
             Width = 1110;
             Height = 750;
             MinWidth = 610;
@@ -98,8 +98,8 @@ namespace TeacherPowerToys
         private void RefreshTabs()
         {
             tabs.Children.Clear();
-            tabs.Children.Add(Views.Tab("Рейтинг", "rank", () => SelectTab(ClassroomTab.Rating), active == ClassroomTab.Rating));
-            var tasks = Views.Tab("Задания", "tasks", () => SelectTab(ClassroomTab.Tasks), active == ClassroomTab.Tasks);
+            tabs.Children.Add(Views.Tab(L.T("Рейтинг", "Leaderboard"), "rank", () => SelectTab(ClassroomTab.Rating), active == ClassroomTab.Rating));
+            var tasks = Views.Tab(L.T("Задания", "Tasks"), "tasks", () => SelectTab(ClassroomTab.Tasks), active == ClassroomTab.Tasks);
             tasks.Margin = new Thickness(4, 0, 0, 0);
             tabs.Children.Add(tasks);
         }
@@ -115,7 +115,7 @@ namespace TeacherPowerToys
         private void RenderPage()
         {
             page.Children.Clear();
-            Title = Ui.AppName + " · Экран показа";
+            Title = Ui.AppName + L.T(" · Экран показа", " · Presentation");
             brandName.Text = Ui.AppName;
             backdrop.Visibility = Ui.StyleIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
             bool rating = active == ClassroomTab.Rating;
@@ -126,7 +126,7 @@ namespace TeacherPowerToys
             if (rating)
             {
                 page.Children.Add(store.Data.Students.Count == 0
-                    ? (UIElement)Ui.Empty("people", "Рейтинг пока пуст", "Здесь появятся результаты группы.", null)
+                    ? (UIElement)Ui.Empty("people", L.T("Рейтинг пока пуст", "The leaderboard is empty"), L.T("Здесь появятся результаты группы.", "Group results will appear here."), null)
                     : Views.StudentCards(store.Data.Students, true));
                 return;
             }
@@ -166,7 +166,7 @@ namespace TeacherPowerToys
         private void RefreshFullScreenButton()
         {
             fullScreenControl.Children.Clear();
-            var button = Ui.Button(fullScreen ? "Выйти из полноэкранного режима (Esc)" : "На весь экран (F11)",
+            var button = Ui.Button(fullScreen ? L.T("Выйти из полноэкранного режима (Esc)", "Exit full screen (Esc)") : L.T("На весь экран (F11)", "Full screen (F11)"),
                 fullScreen ? "exit-full" : "full", ToggleFullScreen, false, true);
             fullScreenControl.Children.Add(button);
         }

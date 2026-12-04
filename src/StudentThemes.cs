@@ -45,6 +45,41 @@ namespace TeacherPowerToys
 
     internal static class StudentThemes
     {
+        private static readonly Dictionary<string, string> EnglishNames = new Dictionary<string, string>
+        {
+            { "Коралловый риф", "Coral reef" }, { "Рыба-клоун", "Clownfish" },
+            { "Лунная медуза", "Moon jellyfish" }, { "Морской конёк", "Seahorse" },
+            { "Морская звезда", "Starfish" }, { "Морская черепаха", "Sea turtle" },
+            { "Осьминог", "Octopus" }, { "Акула", "Shark" }, { "Нарвал", "Narwhal" },
+            { "Синий кит", "Blue whale" }, { "Скат", "Ray" }, { "Жемчужная ракушка", "Pearl shell" },
+            { "Краб", "Crab" }, { "Кальмар", "Squid" }, { "Подводный робот", "Underwater robot" },
+            { "Микросхема", "Microchip" }, { "Светодиод", "LED" }, { "Резистор", "Resistor" },
+            { "Осциллограф", "Oscilloscope" }, { "Макетная плата", "Breadboard" },
+            { "Изометрический куб", "Isometric cube" }, { "Слои печати", "Print layers" },
+            { "Катушка филамента", "Filament spool" }, { "Штангенциркуль", "Caliper" }, { "Полигональная сфера", "Low-poly sphere" },
+            { "Квадрокоптер", "Quadcopter" }, { "Пропеллер", "Propeller" }, { "Ворота трассы", "Race gate" },
+            { "Пульт управления", "Remote control" }, { "Посадочная площадка", "Landing pad" },
+            { "Балка конструктора", "Building beam" }, { "Шестерня", "Gear" }, { "Гусеница", "Tank tread" },
+            { "Манипулятор", "Robot arm" }, { "Робот-вездеход", "Rover" },
+            { "мята", "mint" }, { "янтарь", "amber" }, { "голубой", "light blue" },
+            { "сирень", "lilac" }, { "коралл", "coral" }, { "лёд", "ice" },
+            { "небо", "sky" }, { "сигнальный", "signal" }, { "мёд", "honey" },
+            { "лазурь", "azure" }, { "терракота", "terracotta" }
+        };
+
+        public static string DisplayName(string name)
+        {
+            if (!L.IsEnglish) return name;
+            var parts = name.Split(new[] { " · " }, StringSplitOptions.None);
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string english;
+                if (EnglishNames.TryGetValue(parts[i], out english))
+                    parts[i] = english;
+            }
+            return string.Join(" · ", parts);
+        }
+
         private static readonly IReadOnlyList<StudentTheme> Ocean = Array.AsReadOnly(new[]
         {
             new StudentTheme("Коралловый риф", "FFB39C", "44293D", "M12,23 V9 M12,17 L6,13 L4,6 M6,13 L2,12 M12,14 L18,10 L20,4 M18,10 L23,9 M12,9 L8,5 V2 M12,9 L14,6 V2"),

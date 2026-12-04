@@ -35,7 +35,7 @@ namespace TeacherPowerToys
         {
             this.store = store;
             Ui.SetupWindow(this);
-            Title = Ui.AppName + " · Панель преподавателя";
+            Title = Ui.AppName + L.T(" · Панель преподавателя", " · Teacher dashboard");
             Width = 1220;
             Height = 820;
             MinWidth = 910;
@@ -99,7 +99,7 @@ namespace TeacherPowerToys
             navigation.Children.Add(tabs);
             if (allowSwitching)
             {
-                var groups = Ui.Button("Сменить группу", "left", () => { ReturnToGroups = true; Close(); });
+                var groups = Ui.Button(L.T("Сменить группу", "Switch group"), "left", () => { ReturnToGroups = true; Close(); });
                 groups.Margin = new Thickness(13, 15, 13, 0);
                 navigation.Children.Add(groups);
             }
@@ -132,9 +132,9 @@ namespace TeacherPowerToys
         {
             var row = Views.Grid(0, -1);
             row.Margin = new Thickness(27, 14, 27, 14);
-            Views.Put(row, Ui.Text("Панель преподавателя", 19, Ui.TextColor, true), 0);
-            var button = Ui.Button("Открыть показ", "screen", OpenPresentation);
-            button.ToolTip = "Отдельное окно для экрана или проектора";
+            Views.Put(row, Ui.Text(L.T("Панель преподавателя", "Teacher dashboard"), 19, Ui.TextColor, true), 0);
+            var button = Ui.Button(L.T("Открыть показ", "Open presentation"), "screen", OpenPresentation);
+            button.ToolTip = L.T("Отдельное окно для экрана или проектора", "A separate window for your display or projector");
             Views.Put(row, button, 1);
             return new Border { BorderBrush = Ui.Line, BorderThickness = new Thickness(0, 0, 0, 1), Child = row };
         }
@@ -146,13 +146,13 @@ namespace TeacherPowerToys
             {
                 var moscow = TimeZoneInfo.FindSystemTimeZoneById("Russian Standard Time");
                 var date = TimeZoneInfo.ConvertTimeFromUtc(saved.Value, moscow);
-                saveTime.Text = "Изменения внесены\n" + date.ToString("dd.MM.yyyy 'в' HH:mm:ss");
+                saveTime.Text = L.T("Изменения внесены\n", "Last saved\n") + date.ToString(L.T("dd.MM.yyyy 'в' HH:mm:ss", "dd.MM.yyyy 'at' HH:mm:ss"));
             }
             else
             {
-                saveTime.Text = "Изменений пока нет";
+                saveTime.Text = L.T("Изменений пока нет", "No changes yet");
             }
-            saveAction.Text = store.Data.LastSaveAction ?? "";
+            saveAction.Text = L.Record(store.Data.LastSaveAction) ?? "";
             saveAction.Visibility = string.IsNullOrEmpty(saveAction.Text) ? Visibility.Collapsed : Visibility.Visible;
         }
 
@@ -160,9 +160,9 @@ namespace TeacherPowerToys
         {
             var row = Views.Grid(0, 12, 0, 12, 0);
             row.Margin = new Thickness(0, 13, 0, 20);
-            Views.Put(row, Metric("people", "Ученики", studentCount), 0);
-            Views.Put(row, Metric("tasks", "Задания", taskCount), 2);
-            Views.Put(row, Metric("star", "Баллы группы", total), 4);
+            Views.Put(row, Metric("people", L.T("Ученики", "Students"), studentCount), 0);
+            Views.Put(row, Metric("tasks", L.T("Задания", "Tasks"), taskCount), 2);
+            Views.Put(row, Metric("star", L.T("Баллы группы", "Group points"), total), 4);
             return row;
         }
 
@@ -206,10 +206,10 @@ namespace TeacherPowerToys
         private void RefreshTabs()
         {
             tabs.Children.Clear();
-            AddTab("Рейтинг", "rank", ClassroomTab.Rating);
-            AddTab("Задания", "tasks", ClassroomTab.Tasks);
-            AddTab("Календарь", "calendar", ClassroomTab.Attendance);
-            AddTab("Стиль", "star", ClassroomTab.Style);
+            AddTab(L.T("Рейтинг", "Leaderboard"), "rank", ClassroomTab.Rating);
+            AddTab(L.T("Задания", "Tasks"), "tasks", ClassroomTab.Tasks);
+            AddTab(L.T("Календарь", "Calendar"), "calendar", ClassroomTab.Attendance);
+            AddTab(L.T("Стиль", "Style"), "star", ClassroomTab.Style);
         }
 
         private void AddTab(string title, string icon, ClassroomTab tab)
@@ -241,11 +241,11 @@ namespace TeacherPowerToys
 
         private void RefreshProfile()
         {
-            Title = Ui.AppName + " · Панель преподавателя";
+            Title = Ui.AppName + L.T(" · Панель преподавателя", " · Teacher dashboard");
             brandName.Text = Ui.AppName;
-            groupName.Text = store.Group.Name;
+            groupName.Text = store.Group.DisplayName;
             backdrop.Visibility = Ui.StyleIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
-            hero.Content = Ui.Hero(Ui.TopicTitle, store.Group.Name + " · " + store.Group.ScheduleLabel, 184, 31);
+            hero.Content = Ui.Hero(Ui.TopicTitle, store.Group.DisplayName + " · " + store.Group.ScheduleLabel, 184, 31);
         }
 
         private void RenderSection()
@@ -253,15 +253,18 @@ namespace TeacherPowerToys
             if (active == ClassroomTab.Style)
             {
                 var controls = new StackPanel();
-                controls.Children.Add(Ui.Wrap("Стиль и расписание", 25, Ui.WorkspaceText, true));
+                controls.Children.Add(Ui.Wrap(L.T("Стиль и расписание", "Style and schedule"), 25, Ui.WorkspaceText, true));
                 var details = Ui.Wrap(GroupProfile.Topics[store.Group.Topic] + " · " + GroupProfile.Styles[store.Group.StyleIndex]
                     + "\n" + store.Group.ScheduleLabel + " · " + store.Group.Start.ToString("dd.MM.yyyy")
                     + " – " + store.Group.End.ToString("dd.MM.yyyy"), 15, Ui.WorkspaceMuted);
                 details.Margin = new Thickness(0, 9, 0, 12);
                 controls.Children.Add(details);
-                var edit = Ui.Button("Настроить группу", "edit", () => Editor.Group(this, store, false), true);
+                var edit = Ui.Button(L.T("Настроить группу", "Group settings"), "edit", () => Editor.Group(this, store, false), true);
                 edit.HorizontalAlignment = HorizontalAlignment.Left;
                 controls.Children.Add(edit);
+                var fontHint = Ui.Wrap(L.CyrillicFontHint, 13, Ui.WorkspaceMuted);
+                fontHint.Margin = new Thickness(0, 10, 0, 0);
+                controls.Children.Add(fontHint);
                 workspace.Content = controls;
                 return;
             }
@@ -283,35 +286,35 @@ namespace TeacherPowerToys
             if (active == ClassroomTab.Rating)
             {
                 Views.Put(header, Ui.Wrap(Ui.RatingTitle, 23, Ui.WorkspaceText, true), 0);
-                var award = Ui.Button("Начислить баллы", "star", () => Editor.Award(this, store));
+                var award = Ui.Button(L.T("Начислить баллы", "Award points"), "star", () => Editor.Award(this, store));
                 award.IsEnabled = store.Data.Students.Count > 0;
                 award.Margin = new Thickness(0, 0, 7, 0);
                 actions.Children.Add(award);
-                actions.Children.Add(Ui.Button("Добавить ученика", "plus", AddStudent, true));
+                actions.Children.Add(Ui.Button(L.T("Добавить ученика", "Add student"), "plus", AddStudent, true));
                 content.Children.Add(store.Data.Students.Count == 0
-                    ? (UIElement)Ui.Empty("people", "В рейтинге пока нет учеников",
-                        "Добавьте участников, чтобы начислять баллы за выполненные задания.", null)
+                    ? (UIElement)Ui.Empty("people", L.T("В рейтинге пока нет учеников", "No students on the leaderboard yet"),
+                        L.T("Добавьте участников, чтобы начислять баллы за выполненные задания.", "Add students to award points for completed tasks."), null)
                     : Views.StudentCards(store.Data.Students, false,
                         student => Editor.Award(this, store, student), student => Editor.Student(this, store, student),
                         RemoveStudent));
             }
             else
             {
-                Views.Put(header, Ui.Wrap(viewingArchive ? "Архив заданий" : Ui.TasksTitle, 23, Ui.WorkspaceText, true), 0);
+                Views.Put(header, Ui.Wrap(viewingArchive ? L.T("Архив заданий", "Task archive") : Ui.TasksTitle, 23, Ui.WorkspaceText, true), 0);
                 FrameworkElement picker;
                 ContentControl board;
                 if (viewingArchive)
                 {
-                    actions.Children.Add(Ui.Button("К заданиям", "left", ToggleTaskArchive));
+                    actions.Children.Add(Ui.Button(L.T("К заданиям", "Back to tasks"), "left", ToggleTaskArchive));
                     board = Views.TaskBoard(this, store, false, out picker,
                         task => SetTaskArchived(task, false), DeleteArchivedTask, true);
                 }
                 else
                 {
-                    var archive = Ui.Button("Архив", "tasks", ToggleTaskArchive);
+                    var archive = Ui.Button(L.T("Архив", "Archive"), "tasks", ToggleTaskArchive);
                     archive.Margin = new Thickness(0, 0, 7, 0);
                     actions.Children.Add(archive);
-                    actions.Children.Add(Ui.Button("Добавить задание", "plus", AddTask, true));
+                    actions.Children.Add(Ui.Button(L.T("Добавить задание", "Add task"), "plus", AddTask, true));
                     board = Views.TaskBoard(this, store, false, out picker,
                         task => Editor.Task(this, store, task), task => SetTaskArchived(task, true));
                 }
@@ -336,19 +339,19 @@ namespace TeacherPowerToys
         private void SetTaskArchived(LessonTask task, bool archived)
         {
             SaveCardChange(() => store.SetTaskArchived(task.Id, archived),
-                archived ? "Не удалось переместить задание в архив. " : "Не удалось восстановить задание. ");
+                archived ? L.T("Не удалось переместить задание в архив. ", "Could not archive the task. ") : L.T("Не удалось восстановить задание. ", "Could not restore the task. "));
         }
 
         private void DeleteArchivedTask(LessonTask task)
         {
-            ConfirmDeletion("Удалить задание «" + task.Title + "» навсегда? Восстановить его будет нельзя.",
-                "Удаление задания", () => store.DeleteArchivedTask(task.Id));
+            ConfirmDeletion(L.T("Удалить задание «", "Delete task “") + task.Title + L.T("» навсегда? Восстановить его будет нельзя.", "” permanently? It cannot be restored."),
+                L.T("Удаление задания", "Delete task"), () => store.DeleteArchivedTask(task.Id));
         }
 
         private void RemoveStudent(Student student)
         {
-            ConfirmDeletion("Удалить карточку ученика «" + student.Name + "» вместе с баллами и отметками посещения?",
-                "Удаление ученика", () => store.DeleteStudent(student.Id));
+            ConfirmDeletion(L.T("Удалить карточку ученика «", "Delete the student card for “") + student.Name + L.T("» вместе с баллами и отметками посещения?", "” along with their points and attendance?"),
+                L.T("Удаление ученика", "Delete student"), () => store.DeleteStudent(student.Id));
         }
 
         private void ConfirmDeletion(string question, string title, Action delete)
@@ -357,7 +360,7 @@ namespace TeacherPowerToys
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
             if (answer != MessageBoxResult.Yes)
                 return;
-            SaveCardChange(delete, "Не удалось сохранить удаление. ");
+            SaveCardChange(delete, L.T("Не удалось сохранить удаление. ", "Could not save the deletion. "));
         }
 
         private void SaveCardChange(Action save, string failureMessage)

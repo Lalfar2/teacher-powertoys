@@ -88,7 +88,7 @@ namespace TeacherPowerToys
                 }
                 else
                 {
-                    var history = Ui.Button("История баллов — " + student.Name, null,
+                    var history = Ui.Button(L.T("История баллов — ", "Point history — ") + student.Name, null,
                         () => new PointHistoryWindow(Window.GetWindow(card), student).ShowDialog(), false, true);
                     history.Background = theme.Badge;
                     history.BorderBrush = theme.Outline;
@@ -104,14 +104,14 @@ namespace TeacherPowerToys
                     var actions = Ui.Row();
                     actions.HorizontalAlignment = HorizontalAlignment.Center;
                     actions.Margin = new Thickness(0, 9, 0, 0);
-                    var points = Ui.Button("Начислить баллы — " + student.Name, "plus", () => award(student), false, true);
+                    var points = Ui.Button(L.T("Начислить баллы — ", "Award points — ") + student.Name, "plus", () => award(student), false, true);
                     points.Height = 30;
                     actions.Children.Add(points);
-                    var change = Ui.Button("Изменить карточку — " + student.Name, "edit", () => edit(student), false, true);
+                    var change = Ui.Button(L.T("Изменить карточку — ", "Edit card — ") + student.Name, "edit", () => edit(student), false, true);
                     change.Height = 30;
                     change.Margin = new Thickness(6, 0, 0, 0);
                     actions.Children.Add(change);
-                    var delete = Ui.Button("Удалить ученика — " + student.Name, "trash", () => remove(student), false, true);
+                    var delete = Ui.Button(L.T("Удалить ученика — ", "Delete student — ") + student.Name, "trash", () => remove(student), false, true);
                     delete.Height = 30;
                     delete.Margin = new Thickness(6, 0, 0, 0);
                     actions.Children.Add(delete);
@@ -137,25 +137,25 @@ namespace TeacherPowerToys
                 var tasks = store.OrderedTasks(show, archived).ToList();
                 board.Content = tasks.Count == 0
                     ? (UIElement)(archived
-                        ? Ui.Empty("tasks", "Архив пуст", "Здесь появятся задания, удалённые из ленты.", null)
+                        ? Ui.Empty("tasks", L.T("Архив пуст", "The archive is empty"), L.T("Здесь появятся задания, удалённые из ленты.", "Archived tasks will appear here."), null)
                         : show
-                        ? Ui.Empty("tasks", "Заданий пока нет", "Здесь появятся карточки для занятия.", null)
-                        : Ui.Empty("tasks", "Пока нет заданий", "Создайте карточку с описанием и укажите, сколько баллов она приносит.", null))
+                        ? Ui.Empty("tasks", L.T("Заданий пока нет", "No tasks yet"), L.T("Здесь появятся карточки для занятия.", "Lesson cards will appear here."), null)
+                        : Ui.Empty("tasks", L.T("Пока нет заданий", "No tasks yet"), L.T("Создайте карточку с описанием и укажите, сколько баллов она приносит.", "Create a card with a description and a point value."), null))
                     : TaskCards(tasks, show, count, actual =>
                     {
-                        limit.Text = "Помещается " + Ui.Number(actual);
+                        limit.Text = L.T("Помещается ", "Fits ") + Ui.Number(actual);
                         limit.Visibility = count > actual ? Visibility.Visible : Visibility.Collapsed;
                     }, edit, remove);
             };
             var bar = Ui.Row();
-            var orderCaption = Ui.Text("Сортировка", 13, Ui.WorkspaceMuted, true);
+            var orderCaption = Ui.Text(L.T("Сортировка", "Sort by"), 13, Ui.WorkspaceMuted, true);
             orderCaption.Margin = new Thickness(0, 0, 8, 0);
             orderCaption.VerticalAlignment = VerticalAlignment.Center;
             bar.Children.Add(orderCaption);
             var orderPicker = new ComboBox { Width = 224, Margin = new Thickness(0, 0, 16, 0) };
             AutomationProperties.SetName(orderPicker, orderCaption.Text);
-            foreach (var label in new[] { "Сначала новые", "Сначала старые", "По алфавиту (А–Я)", "По алфавиту (Я–А)",
-                "Сначала больше баллов", "Сначала меньше баллов" })
+            foreach (var label in new[] { L.T("Сначала новые", "Newest first"), L.T("Сначала старые", "Oldest first"), L.T("По алфавиту (А–Я)", "Title (A–Z)"), L.T("По алфавиту (Я–А)", "Title (Z–A)"),
+                L.T("Сначала больше баллов", "Most points first"), L.T("Сначала меньше баллов", "Fewest points first") })
                 orderPicker.Items.Add(new ComboBoxItem { Content = label });
             orderPicker.SelectedIndex = (int)store.GetTaskOrder(show);
             orderPicker.SelectionChanged += delegate
@@ -169,7 +169,7 @@ namespace TeacherPowerToys
                     if (!(error is IOException || error is UnauthorizedAccessException || error is SerializationException))
                         throw;
                     orderPicker.SelectedIndex = (int)store.GetTaskOrder(show);
-                    MessageBox.Show(owner, "Не удалось сохранить сортировку. " + error.Message,
+                    MessageBox.Show(owner, L.T("Не удалось сохранить сортировку. ", "Could not save sort order. ") + error.Message,
                         Ui.AppName, MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
@@ -177,17 +177,17 @@ namespace TeacherPowerToys
             };
             bar.Children.Add(orderPicker);
             var labels = new StackPanel { Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
-            var caption = Ui.Text("Карточек в ряду", 13, Ui.WorkspaceMuted, true);
+            var caption = Ui.Text(L.T("Карточек в ряду", "Cards per row"), 13, Ui.WorkspaceMuted, true);
             labels.Children.Add(caption);
             labels.Children.Add(limit);
             bar.Children.Add(labels);
             var choice = new ComboBox
             {
                 Width = 75,
-                ToolTip = "В узком окне может помещаться меньше карточек."
+                ToolTip = L.T("В узком окне может помещаться меньше карточек.", "Fewer cards may fit in a narrow window.")
             };
             AutomationProperties.SetName(choice, caption.Text);
-            choice.Items.Add(new ComboBoxItem { Content = "Авто" });
+            choice.Items.Add(new ComboBoxItem { Content = L.T("Авто", "Auto") });
             for (int count = 1; count <= ClassroomStore.MaxTaskColumns; count++)
                 choice.Items.Add(new ComboBoxItem { Content = Ui.Number(count) });
             choice.SelectedIndex = store.TaskColumns(show);
@@ -202,7 +202,7 @@ namespace TeacherPowerToys
                     if (!(error is IOException || error is UnauthorizedAccessException || error is SerializationException))
                         throw;
                     choice.SelectedIndex = store.TaskColumns(show);
-                    MessageBox.Show(owner, "Не удалось сохранить раскладку. " + error.Message,
+                    MessageBox.Show(owner, L.T("Не удалось сохранить раскладку. ", "Could not save the layout. ") + error.Message,
                         Ui.AppName, MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
@@ -328,7 +328,7 @@ namespace TeacherPowerToys
                 captions.Children.Add(description);
             }
             Put(footer, captions, 0);
-            var open = Ui.Button("Открыть задание — " + task.Title, "open",
+            var open = Ui.Button(L.T("Открыть задание — ", "Open task — ") + task.Title, "open",
                 () => TaskDetails.Open(Window.GetWindow(card), task), false, true);
             open.VerticalAlignment = VerticalAlignment.Top;
             if (compact)
@@ -354,11 +354,11 @@ namespace TeacherPowerToys
         private static StackPanel TaskActions(LessonTask task, Action<LessonTask> edit, Action<LessonTask> remove, bool compact)
         {
             var actions = Ui.Row();
-            var editButton = Ui.Button(task.IsArchived ? "Восстановить" : "Изменить",
+            var editButton = Ui.Button(task.IsArchived ? L.T("Восстановить", "Restore") : L.T("Изменить", "Edit"),
                 task.IsArchived ? "check" : "edit", () => edit(task), false, compact);
             editButton.Height = 34;
             actions.Children.Add(editButton);
-            var delete = Ui.Button((task.IsArchived ? "Удалить навсегда — " : "Удалить в архив — ") + task.Title,
+            var delete = Ui.Button((task.IsArchived ? L.T("Удалить навсегда — ", "Delete permanently — ") : L.T("Удалить в архив — ", "Move to archive — ")) + task.Title,
                 "trash", () => remove(task), false, true);
             delete.Margin = new Thickness(6, 0, 0, 0);
             delete.Height = 34;

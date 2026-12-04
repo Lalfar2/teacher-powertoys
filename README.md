@@ -31,7 +31,7 @@
 
 ```powershell
 git clone https://github.com/Lalfar2/teacher-powertoys.git
-cd TeacherPowerToys
+cd teacher-powertoys
 ```
 
 В Windows PowerShell соберите приложение, затем установщик. Для второго шага нужен Inno Setup 6 с русским языком установщика.

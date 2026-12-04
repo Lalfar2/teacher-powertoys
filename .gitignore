@@ -4,7 +4,6 @@
 !/LICENSE
 !/Build.ps1
 !/Build-Installer.ps1
-!/Sync-Source.ps1
 !/src/
 /src/*
 !/src/*.cs

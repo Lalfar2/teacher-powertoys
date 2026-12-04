@@ -1,6 +1,6 @@
 #define AppName "Teacher PowerToys"
 #define AppExe "Teacher PowerToys.exe"
-#define AppVersion "2.5.1"
+#define AppVersion "2.5.2"
 #ifndef InstallId
   #define InstallId "TeacherPowerToys.Classroom"
 #endif
@@ -21,7 +21,7 @@ SolidCompression=yes
 SetupIconFile=..\src\ocean.ico
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\{#AppExe}
-OutputBaseFilename=Установщик Teacher PowerToys
+OutputBaseFilename=Teacher-PowerToys-Setup
 CloseApplications=yes
 RestartApplications=no
 
@@ -39,6 +39,10 @@ Source: "installed.mode"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"
 Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: desktopicon
+
+[InstallDelete]
+Type: files; Name: "{userprograms}\Teacher PowerToys.lnk"
+Type: files; Name: "{userdesktop}\Teacher PowerToys.lnk"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Открыть «{#AppName}»"; Flags: nowait postinstall skipifsilent; Check: CanLaunch

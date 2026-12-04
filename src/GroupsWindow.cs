@@ -14,7 +14,7 @@ namespace TeacherPowerToys
         public GroupsWindow(string folder)
         {
             Ui.SetupWindow(this);
-            Title = "Учебные группы";
+            Title = Ui.AppName + " · Учебные группы";
             Width = 730;
             Height = 620;
             MinWidth = 480;

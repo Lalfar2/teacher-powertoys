@@ -29,9 +29,7 @@ jobs:
         shell: powershell
         run: |
           ./Build-Installer.ps1 -OutputDirectory dist
-          $files = @(Get-ChildItem dist -Filter '*.exe')
-          if ($files.Count -ne 1) { throw 'Expected one installer' }
-          Rename-Item -LiteralPath $files[0].FullName -NewName Teacher-PowerToys-Setup.exe
+          if (!(Test-Path dist/Teacher-PowerToys-Setup.exe -PathType Leaf)) { throw 'Installer missing' }
       - name: Test installation and upgrade
         shell: powershell
         run: |

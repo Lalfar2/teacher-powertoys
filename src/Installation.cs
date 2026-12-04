@@ -40,6 +40,7 @@ namespace TeacherPowerToys
                     }
                     CopyIfPresent(source, staged, GroupThemeLibrary.FileName);
                     CopyIfPresent(source, staged, L.FileName);
+                    CopyIfPresent(source, staged, GroupsPalette.FileName);
 
                     string fonts = Path.Combine(source, "fonts");
                     if (Directory.Exists(fonts))

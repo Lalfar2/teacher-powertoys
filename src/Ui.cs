@@ -44,6 +44,7 @@ namespace TeacherPowerToys
         private static readonly string[] BannerResources = { "TeacherPowerToys.Hero.png", "TeacherPowerToys.Hero.electronics.png",
             "TeacherPowerToys.Hero.modeling.png", "TeacherPowerToys.Hero.drones.png", "TeacherPowerToys.Hero.kits.png" };
         private static readonly ImageSource[] BannerImages = new ImageSource[BannerResources.Length];
+        private static ImageSource groupsBanner;
         private static FontFamily defaultFont;
         private static readonly string[,] palette =
         {
@@ -119,6 +120,19 @@ namespace TeacherPowerToys
             };
         }
 
+        public static void SetCaptionColors(Window window, Color background, Color text)
+        {
+            const int captionAttribute = 35;
+            const int textAttribute = 36;
+            var handle = new WindowInteropHelper(window).Handle;
+            if (handle == IntPtr.Zero)
+                return;
+            int backgroundValue = background.R | (background.G << 8) | (background.B << 16);
+            int textValue = text.R | (text.G << 8) | (text.B << 16);
+            DwmSetWindowAttribute(handle, captionAttribute, ref backgroundValue, sizeof(int));
+            DwmSetWindowAttribute(handle, textAttribute, ref textValue, sizeof(int));
+        }
+
         public static Brush Color(string hex)
         {
             var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
@@ -161,6 +175,8 @@ namespace TeacherPowerToys
                 case "calendar": shape = "M3,5 H21 V21 H3 Z M3,10 H21 M8,3 V7 M16,3 V7 M8,14 H10 M14,14 H16 M8,18 H10"; break;
                 case "left": shape = "M15,6 L9,12 L15,18"; break;
                 case "right": shape = "M9,6 L15,12 L9,18"; break;
+                case "up": shape = "M6,15 L12,9 L18,15"; break;
+                case "down": shape = "M6,9 L12,15 L18,9"; break;
                 case "trash": shape = "M4,6 H20 M6,6 L7,21 H17 L18,6 M9,6 V3 H15 V6 M10,10 V17 M14,10 V17"; break;
                 case "full": shape = "M4,9 V4 H9 M15,4 H20 V9 M20,15 V20 H15 M9,20 H4 V15"; break;
                 case "exit-full": shape = "M9,4 V9 H4 M20,9 H15 V4 M15,20 V15 H20 M4,15 H9 V20"; break;
@@ -190,7 +206,7 @@ namespace TeacherPowerToys
             return new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         }
 
-        public static Button Button(string caption, string icon, Action action, bool primary = false, bool iconOnly = false, Brush iconColor = null)
+        public static Button Button(string caption, string icon, Action action, bool primary = false, bool iconOnly = false)
         {
             var button = new Button { HorizontalContentAlignment = HorizontalAlignment.Center };
             AutomationProperties.SetName(button, caption);
@@ -198,7 +214,7 @@ namespace TeacherPowerToys
                 button.Style = (Style)Application.Current.FindResource("AccentButton");
             var row = Row();
             if (icon != null)
-                row.Children.Add(Icon(icon, iconColor ?? (primary ? Color("#052329") : Accent), 16));
+                row.Children.Add(Icon(icon, primary ? Color("#052329") : Accent, 16));
             if (iconOnly)
             {
                 button.Padding = new Thickness(8, 0, 8, 0);
@@ -254,6 +270,58 @@ namespace TeacherPowerToys
                 content.Children.Add(action);
             }
             box.Child = content;
+            return box;
+        }
+
+        public static Border GroupsHero(GroupsPalette palette, string heading, string detail)
+        {
+            const double height = 120;
+            const double leftPadding = 27;
+            var grid = new Grid { ClipToBounds = true };
+            grid.Background = new LinearGradientBrush(((SolidColorBrush)palette.Card).Color,
+                ((SolidColorBrush)palette.Background).Color, new Point(0, .5), new Point(1, .5));
+            var image = new ImageBrush(groupsBanner ?? (groupsBanner = LoadImage("TeacherPowerToys.GroupsBanner.png")))
+                { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right };
+            var artwork = new Border
+            {
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Background = image,
+                OpacityMask = new LinearGradientBrush(new GradientStopCollection
+                {
+                    new GradientStop(Colors.Transparent, 0),
+                        new GradientStop(System.Windows.Media.Color.FromArgb(115, 255, 255, 255), .38),
+                        new GradientStop(Colors.White, 1)
+                    }, new Point(0, .5), new Point(.53, .5))
+            };
+            grid.Children.Add(artwork);
+            var copy = new StackPanel { Margin = new Thickness(leftPadding, 10, 24, 10),
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+            var title = Wrap(heading, 32, palette.Ink, true);
+            title.LineHeight = 32 * 1.08;
+            title.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+            var subtitle = Wrap(detail, 14, palette.Muted);
+            subtitle.Margin = new Thickness(0, 10, 0, 0);
+            copy.Children.Add(title);
+            copy.Children.Add(subtitle);
+            grid.Children.Add(copy);
+            var box = Box(palette.Card, palette.Line, 13);
+            box.MinHeight = height;
+            box.ClipToBounds = true;
+            box.Child = grid;
+            grid.SizeChanged += delegate
+            {
+                grid.Clip = new RectangleGeometry(new Rect(grid.RenderSize), 12, 12);
+                box.MinHeight = Math.Max(height, Math.Min(176, grid.ActualWidth * .22));
+                artwork.Width = grid.ActualWidth * .465;
+                if (artwork.Width > 0 && grid.ActualHeight > 0 && image.ImageSource != null)
+                {
+                    // Use more of the empty left side as the window widens, keeping the full height of the scene.
+                    double sourceWidth = artwork.Width / grid.ActualHeight * image.ImageSource.Height / image.ImageSource.Width;
+                    sourceWidth = Math.Max(.40, Math.Min(1, sourceWidth));
+                    image.Viewbox = new Rect(1 - sourceWidth, 0, sourceWidth, 1);
+                }
+                copy.MaxWidth = Math.Max(0, grid.ActualWidth * .60 - leftPadding);
+            };
             return box;
         }
 

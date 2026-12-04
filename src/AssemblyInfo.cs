@@ -2,4 +2,4 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("Teacher PowerToys")]
 [assembly: AssemblyProduct("Teacher PowerToys")]
-[assembly: AssemblyVersion("2.9.4.0")]
+[assembly: AssemblyVersion("3.0.1.0")]

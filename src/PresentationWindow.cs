@@ -26,6 +26,23 @@ namespace TeacherPowerToys
         private WindowState previousState;
         private NativeRect previousBounds;
 
+        public ClassroomTab ActiveTab { get { return active; } }
+        public bool CanScrollUp { get { return scroll.VerticalOffset > 0; } }
+        public bool CanScrollDown { get { return scroll.VerticalOffset < scroll.ScrollableHeight; } }
+        public bool IsOnSeparateScreen
+        {
+            get
+            {
+                if (teacher == null || !IsVisible || WindowState == WindowState.Minimized)
+                    return false;
+                var teacherHandle = new WindowInteropHelper(teacher).Handle;
+                var presentationHandle = new WindowInteropHelper(this).Handle;
+                return teacherHandle != IntPtr.Zero && presentationHandle != IntPtr.Zero &&
+                    Screen.FromHandle(teacherHandle).DeviceName != Screen.FromHandle(presentationHandle).DeviceName;
+            }
+        }
+        public event Action ControlsChanged;
+
         public PresentationWindow(ClassroomStore store, ClassroomTab initial, Window teacher = null)
         {
             this.store = store;
@@ -45,6 +62,7 @@ namespace TeacherPowerToys
             Views.Put(layout, Header(), 0);
             Views.Put(layout, backdrop, 0, 1);
             scroll = Ui.Scroll(page);
+            scroll.ScrollChanged += delegate { NotifyControls(); };
             Views.Put(layout, scroll, 0, 1);
             var frame = new Grid { ClipToBounds = true };
             frame.SetResourceReference(Panel.BackgroundProperty, "InterfaceBackground");
@@ -62,7 +80,16 @@ namespace TeacherPowerToys
             RefreshFullScreenButton();
             PreviewKeyDown += HandleKey;
             store.Changed += OnChanged;
-            Closed += delegate { store.Changed -= OnChanged; };
+            LocationChanged += OnScreenChanged;
+            StateChanged += OnScreenChanged;
+            if (teacher != null)
+                teacher.LocationChanged += OnScreenChanged;
+            Closed += delegate
+            {
+                store.Changed -= OnChanged;
+                if (teacher != null)
+                    teacher.LocationChanged -= OnScreenChanged;
+            };
             ContentRendered += PositionOnProjector;
         }
 
@@ -87,12 +114,27 @@ namespace TeacherPowerToys
             return header;
         }
 
-        private void SelectTab(ClassroomTab tab)
+        public void SelectTab(ClassroomTab tab)
         {
             active = tab;
             RefreshTabs();
             RenderPage();
             scroll.ScrollToTop();
+            NotifyControls();
+        }
+
+        public void ScrollBy(double offset)
+        {
+            scroll.ScrollToVerticalOffset(Math.Max(0, Math.Min(scroll.ScrollableHeight, scroll.VerticalOffset + offset)));
+        }
+
+        private void OnScreenChanged(object sender, EventArgs args) { NotifyControls(); }
+
+        private void NotifyControls()
+        {
+            var changed = ControlsChanged;
+            if (changed != null)
+                changed();
         }
 
         private void RefreshTabs()
@@ -107,7 +149,10 @@ namespace TeacherPowerToys
         private void OnChanged(ClassroomTab tab)
         {
             if (tab == ClassroomTab.Style)
+            {
                 RefreshTabs();
+                NotifyControls();
+            }
             if (tab == ClassroomTab.Style || active == tab || (active == ClassroomTab.Rating && tab == ClassroomTab.Attendance))
                 RenderPage();
         }
@@ -144,9 +189,9 @@ namespace TeacherPowerToys
             ContentRendered -= PositionOnProjector;
             var source = teacher == null ? Screen.PrimaryScreen : Screen.FromHandle(new WindowInteropHelper(teacher).Handle);
             var projector = Screen.AllScreens.FirstOrDefault(screen => screen.DeviceName != source.DeviceName);
-            if (projector == null)
-                return;
-            EnterFullScreen(projector);
+            if (projector != null)
+                EnterFullScreen(projector);
+            NotifyControls();
         }
 
         private void HandleKey(object sender, KeyEventArgs args)

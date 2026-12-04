@@ -13,6 +13,7 @@
 !/src/*.xaml
 !/src/app.manifest
 !/src/ocean.ico
+!/src/teacher-powertoys.ico
 !/src/ocean-class-robot.png
 !/src/banner-*.png
 !/installer/

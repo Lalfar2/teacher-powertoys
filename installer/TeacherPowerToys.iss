@@ -1,6 +1,6 @@
 #define AppName "Teacher PowerToys"
 #define AppExe "Teacher PowerToys.exe"
-#define AppVersion "2.9.4"
+#define AppVersion "3.0.1"
 #define DataDir "{localappdata}\TeacherPowerToys\Data"
 #ifndef InstallId
   #define InstallId "TeacherPowerToys.Classroom"
@@ -19,7 +19,7 @@ MinVersion=10.0
 WizardStyle=modern
 Compression=lzma2
 SolidCompression=yes
-SetupIconFile=..\src\ocean.ico
+SetupIconFile=..\src\teacher-powertoys.ico
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\{#AppExe}
 OutputBaseFilename=Teacher-PowerToys-Setup

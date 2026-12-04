@@ -24,6 +24,11 @@ namespace TeacherPowerToys
         private readonly ContentControl hero = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch };
         private readonly FishBackdrop backdrop = new FishBackdrop { IsHitTestVisible = false, ClipToBounds = true };
         private readonly ScrollViewer scroll;
+        private readonly ContentControl presentationControls = new ContentControl
+        {
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(0, 0, 22, 22)
+        };
         private AttendanceView attendance;
         private ClassroomTab active;
         private bool viewingArchive;
@@ -60,6 +65,7 @@ namespace TeacherPowerToys
             scroll = Ui.Scroll(page);
             Views.Put(main, scroll, 0, 1);
             Views.Put(shell, main, 1);
+            Views.Put(shell, presentationControls, 1);
             Content = shell;
 
             RefreshProfile();
@@ -381,7 +387,12 @@ namespace TeacherPowerToys
             {
                 var shownTab = active == ClassroomTab.Tasks ? ClassroomTab.Tasks : ClassroomTab.Rating;
                 presentation = new PresentationWindow(store, shownTab, this);
-                presentation.Closed += delegate { presentation = null; };
+                presentationControls.Content = new PresentationControls(presentation);
+                presentation.Closed += delegate
+                {
+                    presentationControls.Content = null;
+                    presentation = null;
+                };
                 presentation.Show();
             }
             else

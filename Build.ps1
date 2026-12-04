@@ -22,12 +22,13 @@ $options = @(
     "/reference:$(Join-Path $framework 'System.Net.Http.dll')",
     "/reference:$(Join-Path $framework 'System.Xml.Linq.dll')",
     "/resource:$(Join-Path $sources 'Theme.xaml'),TeacherPowerToys.Theme.xaml",
-    "/resource:$(Join-Path $sources 'ocean-class-robot.png'),TeacherPowerToys.Hero.png"
+    "/resource:$(Join-Path $sources 'ocean-class-robot.png'),TeacherPowerToys.Hero.png",
+    "/resource:$(Join-Path $sources 'banner-groups.png'),TeacherPowerToys.GroupsBanner.png"
 )
 foreach ($theme in 'electronics', 'modeling', 'drones', 'kits') {
     $options += "/resource:$(Join-Path $sources ('banner-' + $theme + '.png')),TeacherPowerToys.Hero.$theme.png"
 }
-$icon = Join-Path $sources 'ocean.ico'
+$icon = Join-Path $sources 'teacher-powertoys.ico'
 if (Test-Path -LiteralPath $icon) {
     $options += "/win32icon:$icon"
 }

@@ -11,10 +11,14 @@ namespace TeacherPowerToys
     [DataContract]
     internal sealed class GroupProfile
     {
-        private static readonly string[] RussianTopics = { "Робототехника", "Схемотехника", "3D-моделирование", "Управление дронами", "Робототехника на основе наборов" };
-        private static readonly string[] EnglishTopics = { "Robotics", "Electronics", "3D modeling", "Drone piloting", "Kit-based robotics" };
-        private static readonly string[] RussianStyles = { "Подводная лаборатория", "Электронная мастерская", "3D-студия", "Лётная станция", "Конструкторское бюро" };
-        private static readonly string[] EnglishStyles = { "Underwater lab", "Electronics workshop", "3D studio", "Flight station", "Design workshop" };
+        private static readonly string[] RussianTopics = { "Робототехника", "Схемотехника", "3D-моделирование", "Управление дронами", "Робототехника на основе наборов",
+            "Иностранные языки", "Программирование", "Математика", "Окружающий мир" };
+        private static readonly string[] EnglishTopics = { "Robotics", "Electronics", "3D modeling", "Drone piloting", "Kit-based robotics",
+            "Foreign languages", "Programming", "Mathematics", "Environmental studies" };
+        private static readonly string[] RussianStyles = { "Подводная лаборатория", "Электронная мастерская", "3D-студия", "Лётная станция", "Конструкторское бюро",
+            "Языковой клуб", "Студия кода", "Математическая студия", "Лаборатория природы" };
+        private static readonly string[] EnglishStyles = { "Underwater lab", "Electronics workshop", "3D studio", "Flight station", "Design workshop",
+            "Language club", "Coding studio", "Math studio", "Nature lab" };
         private static readonly string[] RussianDays = { "Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб" };
         private static readonly string[] EnglishDays = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
         private const string LegacyName = "Группа по четвергам";

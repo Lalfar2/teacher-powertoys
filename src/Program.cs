@@ -9,9 +9,15 @@ namespace TeacherPowerToys
 {
     internal static class Program
     {
+        internal static ResourceDictionary ControlTheme { get; private set; }
         [STAThread]
         public static int Main(string[] args)
         {
+#if STUDENT
+            var studentApp = new Application();
+            LoadTheme(studentApp);
+            return studentApp.Run(new StudentWindow());
+#else
             string directory = AppDomain.CurrentDomain.BaseDirectory;
             string dataFolder = Installation.DataFolder(directory,
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
@@ -49,6 +55,7 @@ namespace TeacherPowerToys
                     + "\n\n" + error.Message, Ui.AppName, MessageBoxButton.OK, MessageBoxImage.Error);
                 return 1;
             }
+#endif
         }
 
         private static void SelectGroup(Application app, string folder)
@@ -85,7 +92,8 @@ namespace TeacherPowerToys
             Ui.SetThemeResources(app.Resources);
 
             using (var stream = typeof(Program).Assembly.GetManifestResourceStream("TeacherPowerToys.Theme.xaml"))
-                app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Load(stream));
+                ControlTheme = (ResourceDictionary)XamlReader.Load(stream);
+            app.Resources.MergedDictionaries.Add(ControlTheme);
         }
 
         private static FileStream OpenSession(string dataFolder)

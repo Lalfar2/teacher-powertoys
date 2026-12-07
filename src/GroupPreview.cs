@@ -10,6 +10,11 @@ namespace TeacherPowerToys
         public GroupPreview(Window owner, GroupProfile draft, FontFamily font)
         {
             Ui.SetupWindow(this);
+            Resources.MergedDictionaries.Add(Program.ControlTheme);
+            if (Ui.UsesGroupPalette(draft))
+                Resources.MergedDictionaries.Add(Ui.GroupControlResources(draft));
+            Background = Ui.GroupPalette(draft, 1);
+            SourceInitialized += delegate { Ui.RefreshCaption(this, resetColors: true, preview: draft); };
             Owner = owner;
             Title = L.T("Предпросмотр оформления", "Style preview");
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -26,7 +31,7 @@ namespace TeacherPowerToys
             var canvas = new DockPanel { Background = Ui.GroupBackground(draft) };
             var header = Ui.Box(Ui.GroupPalette(draft, 1), null, 0);
             header.Padding = new Thickness(18, 13, 18, 12);
-            header.Child = Ui.Wrap(heading, 17, Ui.TextColor, true);
+            header.Child = Ui.Wrap(heading, 17, Ui.GroupInk(draft), true);
             DockPanel.SetDock(header, Dock.Top);
             canvas.Children.Add(header);
 
@@ -54,7 +59,7 @@ namespace TeacherPowerToys
         private static Border Sample(GroupProfile draft, string title, string detail)
         {
             var content = new StackPanel();
-            content.Children.Add(Ui.Wrap(title, 16, Ui.TextColor, true));
+            content.Children.Add(Ui.Wrap(title, 16, Ui.GroupInk(draft), true));
             var text = Ui.Wrap(detail, 13, Ui.GroupPalette(draft, 4));
             text.Margin = new Thickness(0, 5, 0, 0);
             content.Children.Add(text);

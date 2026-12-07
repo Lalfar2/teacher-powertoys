@@ -25,8 +25,14 @@ namespace TeacherPowerToys
         public static SolidColorBrush Sidebar = (SolidColorBrush)Color("#091A2A");
         public static SolidColorBrush Panel = (SolidColorBrush)Color("#102538");
         public static SolidColorBrush Line = (SolidColorBrush)Color("#223D51");
-        public static readonly Brush TextColor = Color("#EAF5FE");
-        public static readonly Brush Muted = Color("#A0BACE");
+        private static readonly Brush darkThemeText = Color("#EAF5FE");
+        private static readonly Brush darkThemeMuted = Color("#A0BACE");
+        private static GroupsPalette lightAppearance;
+        private static ResourceDictionary appearanceResources;
+        private static bool IsLightAppearance { get { return lightAppearance != null; } }
+        public static bool UsesGroupPalette(GroupProfile group) { return group != null && !group.UsesOceanBackdrop; }
+        public static Brush TextColor = darkThemeText;
+        public static Brush Muted = darkThemeMuted;
         public static Brush WorkspaceText { get { return HasLightBackground ? Color("#102030") : TextColor; } }
         public static Brush WorkspaceMuted { get { return HasLightBackground ? Color("#273849") : Muted; } }
         private static bool HasLightBackground
@@ -41,8 +47,11 @@ namespace TeacherPowerToys
         public static SolidColorBrush AccentPanel = (SolidColorBrush)Color("#113B46");
         public static readonly Brush Error = Color("#FFB9AA");
         private static readonly CultureInfo Russian = CultureInfo.GetCultureInfo("ru-RU");
+        private const int FirstSchoolSubjectStyle = 5;
         private static readonly string[] BannerResources = { "TeacherPowerToys.Hero.png", "TeacherPowerToys.Hero.electronics.png",
-            "TeacherPowerToys.Hero.modeling.png", "TeacherPowerToys.Hero.drones.png", "TeacherPowerToys.Hero.kits.png" };
+            "TeacherPowerToys.Hero.modeling.png", "TeacherPowerToys.Hero.drones.png", "TeacherPowerToys.Hero.kits.png",
+            "TeacherPowerToys.Hero.languages.png", "TeacherPowerToys.Hero.programming.png",
+            "TeacherPowerToys.Hero.math.png", "TeacherPowerToys.Hero.world.png" };
         private static readonly ImageSource[] BannerImages = new ImageSource[BannerResources.Length];
         private static ImageSource groupsBanner;
         private static FontFamily defaultFont;
@@ -52,14 +61,22 @@ namespace TeacherPowerToys
             { "#101910", "#162317", "#213326", "#365847", "#A9F48C", "#2E4B32" },
             { "#161325", "#211A30", "#302542", "#51416A", "#D8B8FF", "#47365B" },
             { "#101923", "#192533", "#26394B", "#40617A", "#9EDAFF", "#2C5268" },
-            { "#201910", "#2B2117", "#3C2E20", "#624D35", "#FFD289", "#5B4329" }
+            { "#201910", "#2B2117", "#3C2E20", "#624D35", "#FFD289", "#5B4329" },
+            { "#211119", "#301927", "#402437", "#694053", "#FFB3A2", "#602D43" },
+            { "#0D1B1F", "#12262B", "#18353D", "#31565E", "#92F0CA", "#244A47" },
+            { "#11162E", "#192245", "#222C50", "#46527D", "#FFD98C", "#4D3E49" },
+            { "#122017", "#1A2A1D", "#263923", "#4C6040", "#BDE783", "#3D532E" }
         };
         internal static readonly string[] Motifs = {
             "",
             "M3,5 H21 V19 H3 Z M8,8 H16 V16 H8 Z M1,8 H3 M1,12 H3 M1,16 H3 M21,8 H23 M21,12 H23 M21,16 H23",
             "M12,2 L22,7 V17 L12,22 L2,17 V7 Z M2,7 L12,12 L22,7 M12,12 V22",
             "M8,10 H16 V14 H8 Z M8,10 L5,6 M16,10 L19,6 M8,14 L5,18 M16,14 L19,18 M2,6 H8 M16,6 H22 M2,18 H8 M16,18 H22",
-            "M2,8 H22 V20 H2 Z M5,8 V4 H9 V8 M15,8 V4 H19 V8 M8,12 V16 M16,12 V16"
+            "M2,8 H22 V20 H2 Z M5,8 V4 H9 V8 M15,8 V4 H19 V8 M8,12 V16 M16,12 V16",
+            "M3,4 H17 V14 H9 L4,18 V14 H3 Z M20,8 H22 V19 H20 V22 L16,19 H10 V17 M6,8 H13 M6,11 H10",
+            "M8,7 L3,12 L8,17 M16,7 L21,12 L16,17 M14,4 L10,20",
+            "M12,3 A2,2 0 1 1 11.99,3 M11,7 L4,21 M13,7 L20,21 M8,14 H16 M12,1 V3",
+            "M5,18 C4,8 10,3 21,3 C21,14 16,20 6,19 Z M3,22 L16,9 M9,16 V10 M12,13 H17"
         };
 
         internal static Color ParseColor(string hex) { return (Color)ColorConverter.ConvertFromString(hex); }
@@ -81,22 +98,117 @@ namespace TeacherPowerToys
 
         internal static Brush GroupPalette(GroupProfile profile, int index) { return Color(palette[profile.StyleIndex, index]); }
 
+        internal static Brush GroupInk(GroupProfile profile) { return UsesGroupPalette(profile) ? Color("#F6F2EF") : darkThemeText; }
+
+        private static Brush GroupMuted(GroupProfile profile)
+        {
+            return UsesGroupPalette(profile) ? Blend(GroupPalette(profile, 4), GroupInk(profile), .67) : darkThemeMuted;
+        }
+
+        private static Brush Blend(Brush first, Brush second, double amount)
+        {
+            var a = ((SolidColorBrush)first).Color;
+            var b = ((SolidColorBrush)second).Color;
+            return new SolidColorBrush(System.Windows.Media.Color.FromRgb(
+                (byte)(a.R + (b.R - a.R) * amount), (byte)(a.G + (b.G - a.G) * amount), (byte)(a.B + (b.B - a.B) * amount)));
+        }
+
+        private static Brush Overlay(Brush brush, byte opacity)
+        {
+            var color = ((SolidColorBrush)brush).Color;
+            color.A = opacity;
+            return new SolidColorBrush(color);
+        }
+
         public static void ApplyProfile(ClassroomStore store)
         {
-            Profile = store == null ? null : store.Group;
+            var profile = store == null ? null : store.Group;
+            var font = store == null ? null : GroupProfile.LoadFont(store.DataFolder, profile.FontId);
+            ApplyAppearance(profile, font);
+        }
+
+        public static void ApplyAppearance(GroupProfile profile, FontFamily font = null, GroupsPalette lightPalette = null)
+        {
+            Profile = profile;
+            lightAppearance = lightPalette;
+            TextColor = IsLightAppearance ? lightAppearance.Ink : GroupInk(profile);
+            Muted = IsLightAppearance ? lightAppearance.Muted : GroupMuted(profile);
             int index = StyleIndex;
-            Background = GroupBackground(Profile);
-            Sidebar = (SolidColorBrush)Color(palette[index, 1]);
-            Panel = (SolidColorBrush)Color(palette[index, 2]);
-            Line = (SolidColorBrush)Color(palette[index, 3]);
-            Accent = (SolidColorBrush)Color(palette[index, 4]);
-            AccentPanel = (SolidColorBrush)Color(palette[index, 5]);
+            Background = IsLightAppearance ? (SolidColorBrush)lightAppearance.Background : GroupBackground(Profile);
+            Sidebar = (SolidColorBrush)(IsLightAppearance ? lightAppearance.Small : Color(palette[index, 1]));
+            Panel = (SolidColorBrush)(IsLightAppearance ? lightAppearance.Card : Color(palette[index, 2]));
+            Line = (SolidColorBrush)(IsLightAppearance ? lightAppearance.Line : Color(palette[index, 3]));
+            Accent = (SolidColorBrush)(IsLightAppearance ? lightAppearance.Ink : Color(palette[index, 4]));
+            AccentPanel = (SolidColorBrush)(IsLightAppearance ? lightAppearance.Small : Color(palette[index, 5]));
             var resources = Application.Current.Resources;
             SetThemeResources(resources);
+            if (appearanceResources != null)
+            {
+                resources.MergedDictionaries.Remove(appearanceResources);
+                appearanceResources = null;
+            }
+            if (IsLightAppearance)
+            {
+                appearanceResources = new ResourceDictionary
+                {
+                    { "InterfaceWindowInk", lightAppearance.Ink },
+                    { "InterfaceButtonInk", lightAppearance.Ink },
+                    { "InterfaceButtonFill", lightAppearance.Small },
+                    { "InterfaceButtonLine", lightAppearance.Line },
+                    { "InterfaceButtonHover", Color("#12000000") },
+                    { "InterfaceButtonPressed", Color("#22000000") },
+                    { "InterfaceButtonFocus", lightAppearance.Ink },
+                    { "InterfacePrimaryInk", lightAppearance.CreateInk },
+                    { "InterfaceFieldFill", lightAppearance.Card },
+                    { "InterfaceFieldLine", lightAppearance.Line },
+                    { "InterfaceFieldFocus", lightAppearance.Ink },
+                    { "InterfaceFieldSelection", lightAppearance.SmallHover },
+                    { "ScrollBarTrackBrush", lightAppearance.Background },
+                    { "ScrollBarThumbBrush", lightAppearance.Muted },
+                    { "ScrollBarThumbHoverBrush", lightAppearance.Ink }
+                };
+            }
+            else if (UsesGroupPalette(profile))
+                appearanceResources = GroupControlResources(profile);
+            if (appearanceResources != null)
+                resources.MergedDictionaries.Add(appearanceResources);
             if (defaultFont == null)
                 defaultFont = resources["InterfaceFont"] as FontFamily;
-            var font = store == null ? null : GroupProfile.LoadFont(store.DataFolder, store.Group.FontId);
             resources["InterfaceFont"] = font ?? defaultFont ?? new FontFamily("Gilroy, Segoe UI");
+        }
+
+        internal static ResourceDictionary GroupControlResources(GroupProfile group)
+        {
+            var sidebar = GroupPalette(group, 1);
+            var panel = GroupPalette(group, 2);
+            var line = GroupPalette(group, 3);
+            var accent = GroupPalette(group, 4);
+            var selected = GroupPalette(group, 5);
+            var ink = GroupInk(group);
+            var muted = GroupMuted(group);
+            return new ResourceDictionary
+            {
+                { typeof(CheckBox), Program.ControlTheme["GroupCheckBox"] },
+                { "InterfaceWindowInk", ink },
+                { "InterfaceButtonInk", ink },
+                { "InterfaceButtonFill", panel },
+                { "InterfaceButtonLine", line },
+                { "InterfaceButtonHover", Overlay(accent, 30) },
+                { "InterfaceButtonPressed", Overlay(accent, 52) },
+                { "InterfaceButtonFocus", accent },
+                { "InterfacePrimaryInk", sidebar },
+                { "InterfaceFieldFill", sidebar },
+                { "InterfaceFieldLine", line },
+                { "InterfaceFieldFocus", accent },
+                { "InterfaceFieldSelection", Blend(selected, accent, .28) },
+                { "InterfaceComboSelected", selected },
+                { "InterfaceComboHover", Blend(selected, accent, .15) },
+                { "InterfaceComboArrow", muted },
+                { "InterfaceComboFill", panel },
+                { "ScrollBarTrackBrush", sidebar },
+                { "ScrollBarThumbBrush", Blend(line, accent, .30) },
+                { "ScrollBarThumbHoverBrush", accent }
+            };
         }
 
         public static void SetThemeResources(ResourceDictionary resources)
@@ -106,18 +218,37 @@ namespace TeacherPowerToys
             resources["InterfacePanel"] = Panel;
             resources["InterfaceLine"] = Line;
             resources["InterfaceAccent"] = Accent;
+            resources["InterfaceAccentPanel"] = AccentPanel;
+            resources["InterfaceText"] = TextColor;
+            resources["InterfaceMuted"] = Muted;
+            resources["InterfacePrimaryFill"] = IsLightAppearance ? lightAppearance.Create : Accent;
         }
 
         public static void SetupWindow(Window window)
         {
             window.Style = (Style)Application.Current.FindResource(typeof(Window));
             window.Language = XmlLanguage.GetLanguage(L.Culture.IetfLanguageTag);
-            window.SourceInitialized += delegate
+            window.SourceInitialized += delegate { RefreshCaption(window); };
+        }
+
+        public static void RefreshCaption(Window window, bool resetColors = false, GroupProfile preview = null)
+        {
+            var handle = new WindowInteropHelper(window).Handle;
+            if (handle == IntPtr.Zero)
+                return;
+            int darkMode = IsLightAppearance ? 0 : 1;
+            DwmSetWindowAttribute(handle, 20, ref darkMode, sizeof(int));
+            if (IsLightAppearance)
+                SetCaptionColors(window, lightAppearance.Caption, lightAppearance.CaptionText);
+            else if (UsesGroupPalette(preview ?? Profile))
+                SetCaptionColors(window, ((SolidColorBrush)GroupPalette(preview ?? Profile, 1)).Color,
+                    ((SolidColorBrush)GroupInk(preview ?? Profile)).Color);
+            else if (resetColors)
             {
-                var handle = new WindowInteropHelper(window).Handle;
-                int darkMode = 1;
-                DwmSetWindowAttribute(handle, 20, ref darkMode, sizeof(int));
-            };
+                int defaultColor = -1;
+                DwmSetWindowAttribute(handle, 35, ref defaultColor, sizeof(int));
+                DwmSetWindowAttribute(handle, 36, ref defaultColor, sizeof(int));
+            }
         }
 
         public static void SetCaptionColors(Window window, Color background, Color text)
@@ -142,12 +273,17 @@ namespace TeacherPowerToys
 
         public static TextBlock Text(string value, double size = 14, Brush color = null, bool bold = false)
         {
-            return new TextBlock
+            var text = new TextBlock
             {
                 Text = value, FontSize = size, Foreground = color ?? TextColor,
                 FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
                 VerticalAlignment = VerticalAlignment.Center
             };
+            if (color == null || color == TextColor)
+                text.SetResourceReference(TextBlock.ForegroundProperty, "InterfaceText");
+            else if (color == Muted)
+                text.SetResourceReference(TextBlock.ForegroundProperty, "InterfaceMuted");
+            return text;
         }
 
         public static TextBlock Wrap(string value, double size = 14, Brush color = null, bool bold = false)
@@ -183,13 +319,16 @@ namespace TeacherPowerToys
                 case "check": shape = "M5,12 L10,17 L19,7"; break;
                 default: throw new ArgumentException("Unknown icon.", "name");
             }
-            return new Path
+            var path = new Path
             {
                 Data = Geometry.Parse(shape), Width = size, Height = size, Stretch = Stretch.Uniform,
                 Stroke = stroke ?? Accent, StrokeThickness = 1.55, StrokeLineJoin = PenLineJoin.Round,
                 StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
                 VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false
             };
+            if (stroke == null || stroke == Accent)
+                path.SetResourceReference(Path.StrokeProperty, "InterfaceAccent");
+            return path;
         }
 
         public static Border Box(Brush background, Brush border = null, double radius = 11)
@@ -214,7 +353,12 @@ namespace TeacherPowerToys
                 button.Style = (Style)Application.Current.FindResource("AccentButton");
             var row = Row();
             if (icon != null)
-                row.Children.Add(Icon(icon, primary ? Color("#052329") : Accent, 16));
+            {
+                var glyph = Icon(icon, size: 16);
+                if (primary)
+                    glyph.SetResourceReference(Path.StrokeProperty, "InterfacePrimaryInk");
+                row.Children.Add(glyph);
+            }
             if (iconOnly)
             {
                 button.Padding = new Thickness(8, 0, 8, 0);
@@ -235,6 +379,7 @@ namespace TeacherPowerToys
         public static Border IconTile(string icon, double size = 36)
         {
             var tile = Box(AccentPanel, null, 8);
+            tile.SetResourceReference(Border.BackgroundProperty, "InterfaceAccentPanel");
             tile.Width = size;
             tile.Height = size;
             tile.Child = Icon(icon, Accent, size * .46);
@@ -333,6 +478,7 @@ namespace TeacherPowerToys
             bool customAppearance = profile != null && profile.HasCustomAppearance;
             bool ocean = profile == null || profile.UsesOceanBackdrop;
             var customBanner = profile == null ? null : ClassroomImages.Decode(profile.StyleBanner);
+            bool preserveArtworkFrame = style >= FirstSchoolSubjectStyle && !customAppearance && customBanner == null;
             ImageSource bannerImage = customBanner;
             if (bannerImage == null && !customAppearance)
                 bannerImage = BannerImages[style] ?? (BannerImages[style] = LoadImage(BannerResources[style]));
@@ -340,7 +486,7 @@ namespace TeacherPowerToys
                 grid.Children.Add(new OceanBackdrop());
             else if (bannerImage == null && !customAppearance)
             {
-                var motif = new Path { Data = Geometry.Parse(Motifs[style]), Stroke = Accent, StrokeThickness = 2,
+                var motif = new Path { Data = Geometry.Parse(Motifs[style]), Stroke = GroupPalette(profile, 4), StrokeThickness = 2,
                     Opacity = .55, Stretch = Stretch.Uniform, Width = height * 1.15, Height = height * .66,
                     HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, 24, 0) };
@@ -361,23 +507,24 @@ namespace TeacherPowerToys
                 };
                 grid.Children.Add(artwork);
             }
+            var bannerShade = UsesGroupPalette(profile) ? ((SolidColorBrush)GroupPalette(profile, 1)).Color : ParseColor("#081829");
             grid.Children.Add(new Border
             {
                 Background = new LinearGradientBrush(
                     new GradientStopCollection
                     {
-                        new GradientStop((Color)ColorConverter.ConvertFromString("#F0081829"), 0),
-                        new GradientStop((Color)ColorConverter.ConvertFromString("#D0081829"), .35),
-                        new GradientStop((Color)ColorConverter.ConvertFromString("#17081829"), .75)
+                        new GradientStop(System.Windows.Media.Color.FromArgb(0xF0, bannerShade.R, bannerShade.G, bannerShade.B), 0),
+                        new GradientStop(System.Windows.Media.Color.FromArgb(0xD0, bannerShade.R, bannerShade.G, bannerShade.B), .35),
+                        new GradientStop(System.Windows.Media.Color.FromArgb(0x17, bannerShade.R, bannerShade.G, bannerShade.B), .75)
                     }, new Point(0, 0.5), new Point(1, 0.5))
             });
             var copy = new StackPanel { Margin = new Thickness(27, 10, 24, 10), VerticalAlignment = VerticalAlignment.Center };
             if (!ocean && artwork != null)
                 copy.HorizontalAlignment = HorizontalAlignment.Left;
-            var title = Wrap(heading, headingSize, TextColor, true);
+            var title = Wrap(heading, headingSize, GroupInk(profile), true);
             title.LineHeight = headingSize * 1.08;
             title.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
-            var subtitle = Wrap(detail, 14, Color("#BADEED"));
+            var subtitle = Wrap(detail, 14, UsesGroupPalette(profile) ? GroupMuted(profile) : Color("#BADEED"));
             subtitle.Margin = new Thickness(0, 10, 0, 0);
             copy.Children.Add(title);
             copy.Children.Add(subtitle);
@@ -391,7 +538,10 @@ namespace TeacherPowerToys
             {
                 grid.Clip = new RectangleGeometry(new Rect(grid.RenderSize), 12, 12);
                 if (artwork != null)
-                    artwork.Width = Math.Min(grid.ActualWidth, height * 3.85);
+                {
+                    double ratio = preserveArtworkFrame ? bannerImage.Width / bannerImage.Height : 3.85;
+                    artwork.Width = Math.Min(grid.ActualWidth, height * ratio);
+                }
                 if ((!ocean || customBanner != null) && artwork != null)
                     copy.MaxWidth = Math.Max(0, grid.ActualWidth * .60 - copy.Margin.Left);
             };

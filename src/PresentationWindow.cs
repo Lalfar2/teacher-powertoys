@@ -150,6 +150,7 @@ namespace TeacherPowerToys
         {
             if (tab == ClassroomTab.Style)
             {
+                Ui.RefreshCaption(this, resetColors: true);
                 RefreshTabs();
                 NotifyControls();
             }

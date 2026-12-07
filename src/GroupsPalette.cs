@@ -8,6 +8,10 @@ namespace TeacherPowerToys
     internal sealed class GroupsPalette
     {
         public const string FileName = "groups-palette.txt";
+        public static readonly GroupsPalette White = new GroupsPalette("white", "Белая", "White",
+            "#FFFFFF", "#F3F4F5", "#FFFFFF", "#F7F8F9", "#E3E5E8", "#F3F4F5", "#E7E9EC",
+            "#E1E3E6", "#D3D6DA", "#24272B", "#24272B", "#5F646B", "#F3F4F5");
+
         public static readonly GroupsPalette[] All =
         {
             new GroupsPalette("blue", "Синяя", "Blue", "#091A2A", "#102538", "#102538", "#172E42",
@@ -16,8 +20,7 @@ namespace TeacherPowerToys
                 "#D984AD", "#F2A0C2", "#EA88B3", "#AD195D", "#93134E", "#FFFFFF", "#41182D", "#67334F", "#E78AB5"),
             new GroupsPalette("brown", "Коричневая", "Brown", "#352A26", "#493830", "#4B3B34", "#55443C",
                 "#6C5549", "#644E43", "#755D50", "#BF9E87", "#D0B09A", "#2D211B", "#F7EDE5", "#D6C0B2", "#BF9E87"),
-            new GroupsPalette("white", "Белая", "White", "#FFFFFF", "#F3F4F5", "#FFFFFF", "#F7F8F9",
-                "#E3E5E8", "#F3F4F5", "#E7E9EC", "#E1E3E6", "#D3D6DA", "#24272B", "#24272B", "#5F646B", "#F3F4F5")
+            White
         };
 
         private readonly string key;

@@ -74,12 +74,12 @@ namespace TeacherPowerToys
             var photo = Decode(encoded);
             var avatar = Ui.Box(photo == null ? (theme == null ? Ui.AccentPanel : theme.Badge)
                 : new ImageBrush(photo) { Stretch = Stretch.UniformToFill },
-                theme == null ? Ui.Color("#2C5967") : theme.Outline, size / 2);
+                theme != null ? theme.Outline : Ui.UsesGroupPalette(Ui.Profile) ? Ui.Line : Ui.Color("#2C5967"), size / 2);
             avatar.Width = avatar.Height = size;
             if (photo == null)
             {
                 var text = Ui.Text(string.IsNullOrWhiteSpace(name) ? "?" : Ui.Initials(name), size * .31,
-                    theme == null ? Ui.Accent : theme.Accent, true);
+                      theme == null ? Ui.Accent : theme.Accent, true);
                 text.TextAlignment = TextAlignment.Center;
                 avatar.Child = text;
             }

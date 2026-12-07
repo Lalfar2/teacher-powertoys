@@ -33,6 +33,7 @@ namespace TeacherPowerToys
         private ClassroomTab active;
         private bool viewingArchive;
         private PresentationWindow presentation;
+        private ClassroomShare studentShare;
 
         public bool ReturnToGroups { get; private set; }
 
@@ -78,6 +79,7 @@ namespace TeacherPowerToys
             {
                 store.Changed -= OnChanged;
                 store.Saved -= RefreshSaveStatus;
+                CloseStudentAccess();
                 if (presentation != null)
                     presentation.Close();
             };
@@ -141,8 +143,32 @@ namespace TeacherPowerToys
             Views.Put(row, Ui.Text(L.T("Панель преподавателя", "Teacher dashboard"), 19, Ui.TextColor, true), 0);
             var button = Ui.Button(L.T("Открыть показ", "Open presentation"), "screen", OpenPresentation);
             button.ToolTip = L.T("Отдельное окно для экрана или проектора", "A separate window for your display or projector");
-            Views.Put(row, button, 1);
+            var actions = Ui.Row();
+            var access = Ui.Button(L.T("Доступ ученикам", "Student access"), "people", ManageStudentAccess);
+            access.Margin = new Thickness(0, 0, 8, 0);
+            actions.Children.Add(access);
+            actions.Children.Add(button);
+            Views.Put(row, actions, 1);
             return new Border { BorderBrush = Ui.Line, BorderThickness = new Thickness(0, 0, 0, 1), Child = row };
+        }
+
+        private void ManageStudentAccess()
+        {
+            new StudentAccessWindow(this, store.Group.DisplayName, studentShare == null ? null : studentShare.Code,
+                () =>
+                {
+                    if (studentShare != null)
+                        return studentShare.RotateCode();
+                    studentShare = new ClassroomShare(store);
+                    return studentShare.Code;
+                }, CloseStudentAccess).ShowDialog();
+        }
+
+        private void CloseStudentAccess()
+        {
+            if (studentShare == null) return;
+            studentShare.Dispose();
+            studentShare = null;
         }
 
         private void RefreshSaveStatus()
@@ -232,6 +258,7 @@ namespace TeacherPowerToys
             if (tab == ClassroomTab.Style)
             {
                 Ui.ApplyProfile(store);
+                Ui.RefreshCaption(this, resetColors: true);
                 RefreshProfile();
                 RefreshTabs();
                 attendance = null;

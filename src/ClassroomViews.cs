@@ -37,7 +37,7 @@ namespace TeacherPowerToys
         {
             var tab = Ui.Button(title, icon, select);
             tab.Background = selected ? Ui.AccentPanel : System.Windows.Media.Brushes.Transparent;
-            tab.BorderBrush = selected ? Ui.Color("#2C5967") : System.Windows.Media.Brushes.Transparent;
+            tab.BorderBrush = selected ? (Ui.UsesGroupPalette(Ui.Profile) ? Ui.Line : Ui.Color("#2C5967")) : Brushes.Transparent;
             tab.Foreground = selected ? Ui.Accent : Ui.Muted;
             return tab;
         }
@@ -214,8 +214,8 @@ namespace TeacherPowerToys
             return board;
         }
 
-        private static WrapPanel TaskCards(IEnumerable<LessonTask> tasks, bool show, int preferredColumns,
-            Action<int> onColumnsChanged, Action<LessonTask> edit, Action<LessonTask> remove)
+        internal static WrapPanel TaskCards(IEnumerable<LessonTask> tasks, bool show, int preferredColumns,
+            Action<int> onColumnsChanged, Action<LessonTask> edit, Action<LessonTask> remove, bool openDetails = false)
         {
             bool compact = preferredColumns >= 4;
             var cards = new WrapPanel { Margin = new Thickness(-6, 0, -6, 0) };
@@ -228,7 +228,8 @@ namespace TeacherPowerToys
                 int fits = Math.Max(1, (int)(width / 180));
                 int columns = preferredColumns == 0 ? automatic : Math.Min(preferredColumns, fits);
                 cards.ItemWidth = Math.Max(1, Math.Floor(width / columns));
-                onColumnsChanged(columns);
+                if (onColumnsChanged != null)
+                    onColumnsChanged(columns);
             };
             foreach (var task in tasks)
             {
@@ -245,7 +246,7 @@ namespace TeacherPowerToys
                 var contents = Grid(0);
                 contents.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 contents.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-                if (!show)
+                if (!show || openDetails)
                     contents.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
                 var top = Grid(-1, 0);
@@ -274,6 +275,14 @@ namespace TeacherPowerToys
                     var actions = TaskActions(task, edit, remove, compact);
                     actions.Margin = new Thickness(0, compact ? 8 : 14, 0, 0);
                     Put(contents, actions, 0, 2);
+                }
+                else if (openDetails)
+                {
+                    var open = Ui.Button(L.T("Открыть задание", "Open task"), "open",
+                        () => TaskDetails.Open(Window.GetWindow(card), task));
+                    open.Margin = new Thickness(0, 8, 0, 0);
+                    open.HorizontalAlignment = HorizontalAlignment.Left;
+                    Put(contents, open, 0, 2);
                 }
                 card.Child = contents;
                 cards.Children.Add(card);
@@ -341,7 +350,7 @@ namespace TeacherPowerToys
 
         private static Border Reward(LessonTask task, bool show, bool compact)
         {
-            var reward = Ui.Box(Ui.AccentPanel, Ui.Color("#245563"), 8);
+            var reward = Ui.Box(Ui.AccentPanel, Ui.UsesGroupPalette(Ui.Profile) ? Ui.Line : Ui.Color("#245563"), 8);
             reward.Padding = compact ? new Thickness(6, 4, 6, 4) : new Thickness(10, 5, 10, 5);
             reward.VerticalAlignment = VerticalAlignment.Center;
             reward.HorizontalAlignment = HorizontalAlignment.Right;

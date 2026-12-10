@@ -157,7 +157,7 @@ namespace TeacherPowerToys
                     TasksTitle = LimitedGroupText(tasksTitle), Background = hex, FontId = fontId
                 };
             };
-            var editor = new Editor(owner, creating ? L.T("Новая группа", "New group") : L.T("Стиль и расписание", "Style and schedule"),
+            var editor = new Editor(owner, creating ? L.T("Новая группа", "New group") : L.T("Настройки группы", "Group settings"),
                 L.T("Пустые поля оформления используют значения выбранной темы.", "Leave style fields blank to use the selected theme defaults."), L.T("Сохранить", "Save"), delegate
             {
                 var profile = appearance();

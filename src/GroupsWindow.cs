@@ -48,9 +48,15 @@ namespace TeacherPowerToys
                     Open(store);
             });
             StyleButton(create, palette.Create, palette.CreateHover, palette.CreateInk, Brushes.Transparent);
-            create.HorizontalAlignment = HorizontalAlignment.Right;
-            create.Margin = new Thickness(0, 14, 0, 12);
-            page.Children.Add(create);
+            var import = Ui.Button(L.T("Импорт группы", "Import group"), "down", () => TransferDialog.ImportGroup(this, folder, Render));
+            StyleButton(import, palette.Small, palette.SmallHover, palette.Ink, palette.Line);
+            import.Margin = new Thickness(0, 0, 8, 0);
+            var actions = Ui.Row();
+            actions.HorizontalAlignment = HorizontalAlignment.Right;
+            actions.Margin = new Thickness(0, 14, 0, 12);
+            actions.Children.Add(import);
+            actions.Children.Add(create);
+            page.Children.Add(actions);
             var legacy = Path.Combine(folder, "classroom.json");
             var files = (File.Exists(legacy) ? new[] { legacy } : new string[0])
                 .Concat(Directory.GetFiles(folder, "group-*.json").OrderBy(path => path)).ToArray();

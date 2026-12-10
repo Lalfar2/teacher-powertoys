@@ -155,13 +155,22 @@ namespace TeacherPowerToys
         private void ManageStudentAccess()
         {
             new StudentAccessWindow(this, store.Group.DisplayName, studentShare == null ? null : studentShare.Code,
-                () =>
-                {
-                    if (studentShare != null)
-                        return studentShare.RotateCode();
-                    studentShare = new ClassroomShare(store);
-                    return studentShare.Code;
-                }, CloseStudentAccess).ShowDialog();
+                StartStudentAccess, CloseStudentAccess).ShowDialog();
+        }
+
+        private string StartStudentAccess()
+        {
+            string code;
+            if (studentShare == null)
+            {
+                studentShare = new ClassroomShare(store);
+                code = studentShare.Code;
+            }
+            else
+                code = studentShare.RotateCode();
+            if (presentation != null)
+                presentation.SetGroupCode(code);
+            return code;
         }
 
         private void CloseStudentAccess()
@@ -169,6 +178,8 @@ namespace TeacherPowerToys
             if (studentShare == null) return;
             studentShare.Dispose();
             studentShare = null;
+            if (presentation != null)
+                presentation.SetGroupCode(null);
         }
 
         private void RefreshSaveStatus()
@@ -241,7 +252,7 @@ namespace TeacherPowerToys
             AddTab(L.T("Рейтинг", "Leaderboard"), "rank", ClassroomTab.Rating);
             AddTab(L.T("Задания", "Tasks"), "tasks", ClassroomTab.Tasks);
             AddTab(L.T("Календарь", "Calendar"), "calendar", ClassroomTab.Attendance);
-            AddTab(L.T("Стиль", "Style"), "star", ClassroomTab.Style);
+            AddTab(L.T("Настройки", "Settings"), "star", ClassroomTab.Style);
         }
 
         private void AddTab(string title, string icon, ClassroomTab tab)
@@ -286,7 +297,7 @@ namespace TeacherPowerToys
             if (active == ClassroomTab.Style)
             {
                 var controls = new StackPanel();
-                controls.Children.Add(Ui.Wrap(L.T("Стиль и расписание", "Style and schedule"), 25, Ui.WorkspaceText, true));
+                controls.Children.Add(Ui.Wrap(L.T("Оформление и расписание", "Appearance and schedule"), 25, Ui.WorkspaceText, true));
                 var details = Ui.Wrap(store.Group.TopicName + " · " + store.Group.StyleName
                     + "\n" + store.Group.ScheduleLabel + " · " + store.Group.Start.ToString("dd.MM.yyyy")
                     + " – " + store.Group.End.ToString("dd.MM.yyyy"), 15, Ui.WorkspaceMuted);
@@ -298,6 +309,25 @@ namespace TeacherPowerToys
                 var fontHint = Ui.Wrap(L.CyrillicFontHint, 13, Ui.WorkspaceMuted);
                 fontHint.Margin = new Thickness(0, 10, 0, 0);
                 controls.Children.Add(fontHint);
+                var transfer = Ui.Wrap(L.T("Перенос данных", "Data transfer"), 25, Ui.WorkspaceText, true);
+                transfer.Margin = new Thickness(0, 24, 0, 6);
+                controls.Children.Add(transfer);
+                var transferHint = Ui.Wrap(L.T("Сохраните файлы на флешку. Группу можно загрузить в окне выбора групп, а задания — в настройках нужной группы.",
+                    "Save the files to a USB drive. Import a group in the group picker or import tasks in the settings for your chosen group."), 14, Ui.WorkspaceMuted);
+                transferHint.Margin = new Thickness(0, 0, 0, 8);
+                controls.Children.Add(transferHint);
+                var transferActions = new WrapPanel();
+                foreach (var button in new[]
+                {
+                    Ui.Button(L.T("Экспорт группы", "Export group"), "open", () => TransferDialog.Export(this, store, true)),
+                    Ui.Button(L.T("Экспорт заданий", "Export tasks"), "open", () => TransferDialog.Export(this, store, false)),
+                    Ui.Button(L.T("Импорт заданий", "Import tasks"), "down", () => TransferDialog.ImportTasks(this, store))
+                })
+                {
+                    button.Margin = new Thickness(0, 0, 8, 8);
+                    transferActions.Children.Add(button);
+                }
+                controls.Children.Add(transferActions);
                 workspace.Content = controls;
                 return;
             }
@@ -414,6 +444,7 @@ namespace TeacherPowerToys
             {
                 var shownTab = active == ClassroomTab.Tasks ? ClassroomTab.Tasks : ClassroomTab.Rating;
                 presentation = new PresentationWindow(store, shownTab, this);
+                presentation.SetGroupCode(studentShare == null ? null : studentShare.Code);
                 presentationControls.Content = new PresentationControls(presentation);
                 presentation.Closed += delegate
                 {

@@ -16,6 +16,8 @@ namespace TeacherPowerToys
         private readonly ClassroomStore store;
         private readonly Window teacher;
         private readonly StackPanel tabs = Ui.Row();
+        private readonly TextBlock groupCode = Ui.Text("", 17, Ui.Accent, true);
+        private Border groupCodeBadge;
         private readonly StackPanel fullScreenControl = Ui.Row();
         private readonly StackPanel page = new StackPanel { Margin = new Thickness(32, 21, 32, 25), MaxWidth = 1800 };
         private readonly ScrollViewer scroll;
@@ -95,15 +97,25 @@ namespace TeacherPowerToys
 
         private UIElement Header()
         {
-            var row = Views.Grid(0, -1, -1);
+            var row = Views.Grid(0, -1, -1, -1);
             var brand = Views.Grid(-1, 0);
             Views.Put(brand, Ui.IconTile("sonar", 36), 0);
             brandName.Margin = new Thickness(9, 0, 0, 0);
             Views.Put(brand, brandName, 1);
             Views.Put(row, brand, 0);
-            Views.Put(row, tabs, 1);
+            groupCode.SetResourceReference(TextBlock.ForegroundProperty, "InterfaceAccent");
+            groupCodeBadge = Ui.Box(Ui.AccentPanel, Ui.Line, 8);
+            groupCodeBadge.SetResourceReference(Border.BackgroundProperty, "InterfaceAccentPanel");
+            groupCodeBadge.SetResourceReference(Border.BorderBrushProperty, "InterfaceLine");
+            groupCodeBadge.Visibility = Visibility.Collapsed;
+            groupCodeBadge.Padding = new Thickness(10, 7, 10, 7);
+            groupCodeBadge.Margin = new Thickness(8, 0, 12, 0);
+            groupCodeBadge.VerticalAlignment = VerticalAlignment.Center;
+            groupCodeBadge.Child = groupCode;
+            Views.Put(row, groupCodeBadge, 1);
+            Views.Put(row, tabs, 2);
             fullScreenControl.Margin = new Thickness(12, 0, 0, 0);
-            Views.Put(row, fullScreenControl, 2);
+            Views.Put(row, fullScreenControl, 3);
             row.Margin = new Thickness(32, 14, 32, 14);
             var header = new Border
             {
@@ -112,6 +124,13 @@ namespace TeacherPowerToys
             header.SetResourceReference(Border.BackgroundProperty, "InterfaceSidebar");
             header.SetResourceReference(Border.BorderBrushProperty, "InterfaceLine");
             return header;
+        }
+
+        public void SetGroupCode(string code)
+        {
+            bool available = !string.IsNullOrEmpty(code);
+            groupCode.Text = available ? L.T("Код группы ", "Group code ") + code : "";
+            groupCodeBadge.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
         }
 
         public void SelectTab(ClassroomTab tab)

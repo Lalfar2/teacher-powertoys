@@ -251,6 +251,22 @@ namespace TeacherPowerToys
             Update(ClassroomTab.Style, "Настройки группы · " + profile.Name, data => data.Group = profile);
         }
 
+        internal static void SaveImportedGroup(string path, Classroom data)
+        {
+            data.LastSavedUtc = DateTime.UtcNow;
+            data.LastSaveAction = "Импорт группы · " + data.Group.Name;
+            WriteFile(path, stream => Serializer.WriteObject(stream, data), replace: false);
+        }
+
+        internal int ImportTasks(IEnumerable<LessonTask> tasks)
+        {
+            var existing = new HashSet<Guid>(Data.Tasks.Select(task => task.Id));
+            var added = tasks.Where(task => existing.Add(task.Id)).ToList();
+            if (added.Count > 0)
+                Update(ClassroomTab.Tasks, "Импорт заданий · " + added.Count, data => data.Tasks.AddRange(added));
+            return added.Count;
+        }
+
         public void DeleteGroup()
         {
             string pending = path + "." + Guid.NewGuid().ToString("N") + ".deleted";
@@ -357,17 +373,22 @@ namespace TeacherPowerToys
 
         private void Save(Classroom next)
         {
+            WriteFile(path, output => Serializer.WriteObject(output, next), path + ".bak");
+        }
+
+        internal static void WriteFile(string path, Action<Stream> write, string backup = null, bool replace = true)
+        {
             string pending = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
                 using (var output = new FileStream(pending, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
-                    Serializer.WriteObject(output, next);
+                    write(output);
                     output.Flush(true);
                 }
 
-                if (File.Exists(path))
-                    File.Replace(pending, path, path + ".bak");
+                if (replace && File.Exists(path))
+                    File.Replace(pending, path, backup);
                 else
                     File.Move(pending, path);
             }
